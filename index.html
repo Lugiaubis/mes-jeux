@@ -289,12 +289,18 @@
   .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
   .chip{background:var(--panel2);border-radius:999px;padding:5px 6px 5px 12px;display:flex;align-items:center;gap:6px}
   .chip button{padding:0 7px;border-radius:999px;background:transparent}
+
+  /* Retour au portail */
+  #portalLink{display:inline-block;margin-bottom:4px;color:var(--muted);
+    text-decoration:none;font-size:.95rem}
+  #portalLink:hover,#portalLink:focus-visible{color:var(--text);text-decoration:underline}
 </style>
 </head>
 <body>
 
 <!-- ============ ACCUEIL ============ -->
 <section id="home" class="screen active">
+  <a id="portalLink" href="https://lugiaubis.github.io/">&larr; Mes sites</a>
   <h1>🎲 Mes Jeux</h1>
   <p class="sub muted">Choisis un jeu pour commencer</p>
   <div class="games">

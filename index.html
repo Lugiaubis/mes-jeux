@@ -1,0 +1,1755 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mes Jeux</title>
+<style>
+  :root{
+    --bg:#0f1226; --panel:#1a1f3d; --panel2:#232a52; --line:#343c6e;
+    --text:#f1f1fa; --muted:#a2a8cf; --accent:#f5b942; --red:#e5484d;
+    --green:#3fb97a; --blue:#5b8def; --violet:#9b6bf2;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{
+    font-family:"Segoe UI",system-ui,-apple-system,Roboto,sans-serif;
+    background:radial-gradient(1200px 700px at 50% -10%,#27306a 0%,var(--bg) 60%);
+    background-attachment:fixed;color:var(--text);
+  }
+  button{font:inherit;color:inherit;cursor:pointer;border:none;border-radius:10px;
+    padding:10px 16px;background:var(--panel2);transition:transform .08s,filter .15s}
+  button:hover{filter:brightness(1.15)}
+  button:active{transform:scale(.97)}
+  button:disabled{opacity:.4;cursor:not-allowed}
+  button.primary{background:var(--accent);color:#22180a;font-weight:700}
+  button.danger{background:var(--red);font-weight:600}
+  button.ok{background:var(--green);color:#06281a;font-weight:600}
+  button.ghost{background:transparent;border:1px solid var(--line)}
+  input,select,textarea{font:inherit;color:var(--text);background:#11152e;border:1px solid var(--line);
+    border-radius:10px;padding:10px 12px;outline:none;min-width:0}
+  input:focus,select:focus,textarea:focus{border-color:var(--accent)}
+  textarea{resize:vertical;line-height:1.4}
+  .screen{display:none;min-height:100%;padding:20px;max-width:1200px;margin:0 auto}
+  .screen.active{display:block}
+  .topbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+  .topbar h1{font-size:1.4rem;margin:0;flex:1}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px}
+  .muted{color:var(--muted)}
+  .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+
+  /* Accueil */
+  #home h1{text-align:center;font-size:2.4rem;margin:40px 0 6px}
+  #home p.sub{text-align:center;margin:0 0 36px}
+  .games{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:20px;max-width:760px;margin:0 auto}
+  .game-card{padding:30px 22px;text-align:center;border-radius:20px;border:1px solid var(--line);
+    background:var(--panel);cursor:pointer;transition:transform .15s,border-color .15s}
+  .game-card:hover{transform:translateY(-4px);border-color:var(--accent)}
+  .game-card .ico{font-size:4rem}
+  .game-card h2{margin:10px 0 6px}
+
+  /* Loup-garou : préparation (le menu). Sur ordinateur : les joueurs, puis une colonne par catégorie de rôles ;
+     sur tablette : les catégories deux par deux ; sur téléphone : une seule colonne, catégories repliables. */
+  #lg.wide{max-width:1800px;padding-left:16px;padding-right:16px}
+  .setup,.cats{display:grid;gap:12px;align-items:start;grid-template-columns:minmax(0,1fr)}
+  @media(min-width:760px){.cats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  @media(min-width:1000px){.setup{grid-template-columns:minmax(250px,1fr) minmax(0,2fr)}}
+  @media(min-width:1280px){          /* assez de place pour que chaque nom de rôle tienne sans couper de mot */
+    .setup{grid-template-columns:minmax(260px,1.1fr) minmax(0,4fr)}
+    .cats{grid-template-columns:repeat(4,minmax(0,1fr))}
+  }
+  .pcard{padding:14px}
+  .plist{list-style:none;padding:0;margin:12px 0 0;display:flex;flex-direction:column;gap:6px;max-height:50vh;overflow:auto;scrollbar-width:thin}
+  .plist li{display:flex;gap:4px;align-items:center}
+  .plist li input{flex:1;min-width:0;margin-right:2px}
+  .plist li .num{flex:none;width:22px;text-align:right;color:var(--muted)}
+  .plist li button{flex:none;width:28px;padding:6px 0}
+  .mini{padding:6px 10px}
+  /* Une catégorie de rôles = une carte */
+  .cat{padding:12px 10px}
+  .cat-head{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;padding:0 6px 8px;
+    background:none;border-radius:0;text-align:left;font-weight:700;font-size:1.02rem;pointer-events:none}
+  .cat-head .n{font-weight:400;font-size:.8rem;color:var(--muted)}
+  @media(max-width:759px){            /* téléphone : on replie ou déplie une catégorie en touchant son titre */
+    .cat-head{flex-direction:row;align-items:center;gap:8px;padding-bottom:0;pointer-events:auto}
+    .cat-head::before{content:"▸";color:var(--muted);transition:rotate .15s}
+    .cat-head .n{margin-left:auto}
+    .cat:not(.closed) .cat-head{padding-bottom:8px}
+    .cat:not(.closed) .cat-head::before{rotate:90deg}
+    .cat.closed .role-row{display:none}
+  }
+  .role-row{display:flex;align-items:center;gap:6px;padding:3px 0;border-top:1px solid var(--line)}
+  /* Nom du rôle : il ouvre sa fiche (pastille « ? » sur l'icône, comme sur les joueurs) */
+  .rname{flex:1;min-width:0;display:flex;align-items:center;gap:12px;padding:7px 6px;background:none;border-radius:8px;
+    text-align:left;font-size:.92rem;line-height:1.2}
+  .ric{position:relative;flex:none;font-size:1.15rem;line-height:1}
+  .ric .q{position:absolute;top:-7px;right:-9px;width:15px;height:15px;border-radius:50%;display:grid;place-items:center;
+    background:var(--panel);border:1px solid var(--muted);color:var(--muted);font-size:9px;font-weight:800;line-height:1}
+  .rtxt{min-width:0;overflow-wrap:break-word}
+  @media(hover:hover){
+    .rname:hover{background:var(--panel2);filter:none}
+    .rname:hover .q{background:var(--accent);border-color:var(--accent);color:#22180a}
+  }
+  .ctr{flex:none;display:flex;align-items:center}
+  .ctr button{width:26px;height:28px;padding:0;display:grid;place-items:center;border-radius:8px}
+  .ctr .cnt{width:22px;text-align:center;font-weight:700}
+  .ctr .auto{color:var(--muted);font-weight:600}
+  .ctr .ph{width:26px}
+  .role-row.off .ric,.role-row.off .rtxt,.role-row.off .cnt{opacity:.4}
+  /* Bas du menu : événement, message et lancement (reste visible en bas de l'écran sur ordinateur) */
+  .setup-foot{display:flex;flex-direction:column;gap:12px;padding:14px}
+  .ev{display:flex;align-items:center;gap:12px}
+  .ev-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+  .ev-txt .muted{font-size:.84rem;line-height:1.35}
+  #roleInfo{margin:0}
+  #startBtn{width:100%}
+  @media(min-width:760px){.setup-foot{grid-column:1/-1}}
+  @media(min-width:1200px){
+    .setup-foot{position:sticky;bottom:12px;z-index:5;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) auto;
+      align-items:center;gap:20px;box-shadow:0 -4px 28px #0009}
+    #startBtn{width:auto;padding:12px 22px}
+  }
+
+  /* Loup-garou : partie */
+  .game{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:18px;align-items:start}
+  @media(max-width:900px){.game{grid-template-columns:1fr}}
+  #circle{position:relative;width:100%;max-width:min(760px,calc(100vh - 130px));aspect-ratio:1;margin:0 auto;
+    border-radius:50%;background:radial-gradient(circle,#1d2450 0%,#141833 62%,transparent 63%)}
+  /* Centre du cercle : un clic fait passer au tour suivant (chaque rôle la nuit, puis l'aube et le vote) */
+  #center{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;width:44%;
+    padding:10px 8px;border-radius:24px;cursor:pointer;transition:background .15s}
+  @media(hover:hover){#center:hover{background:#ffffff0a}}
+  #center .phase{font-size:clamp(.75rem,1.6vw,.95rem);font-weight:600;color:var(--muted)}
+  .st-title{font-size:clamp(1rem,2.4vw,1.45rem);font-weight:800;line-height:1.2;margin:2px 0 6px}
+  #stBody{font-size:clamp(.78rem,1.4vw,.92rem);line-height:1.4}
+  #stBody p{margin:0 0 5px}
+  .st-who{color:var(--muted);font-size:.92em}
+  .st-sel{font-weight:700;color:#9db8ff}
+  .st-info{padding:5px 10px;border-radius:10px;background:#0c1030;font-weight:700}
+  .st-warn{color:var(--accent)}
+  .st-rem{font-size:.92em}
+  .st-x{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:2px 0 6px}
+  .st-x button{padding:6px 12px;font-size:.92em}
+  .st-x input{width:100%;padding:7px 10px;font-size:.92em}
+  .st-dead{padding:3px 10px;border-radius:999px;background:#0c1030;font-weight:700;font-size:.92em}
+  #phaseBtn{margin-top:4px;max-width:100%}
+  #stats{margin:6px 0 0;font-size:clamp(.7rem,1.3vw,.85rem);line-height:1.5;color:var(--muted)}
+  #winner{color:var(--accent);font-weight:700;margin-top:6px}
+  .st-card{margin-top:12px;text-align:center}
+  .st-card #stBody{font-size:.95rem}
+  .token{position:absolute;transform:translate(-50%,-50%);width:var(--sz);min-height:var(--sz);
+    border-radius:16px;background:var(--panel2);border:2px solid var(--line);padding:6px 4px;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-align:center;
+    cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none;
+    transition:left .32s cubic-bezier(.25,.8,.25,1),top .32s cubic-bezier(.25,.8,.25,1),scale .18s,box-shadow .15s}
+  .token .emo{font-size:calc(var(--sz)*.3);line-height:1}
+  .token .nm{font-weight:700;font-size:calc(var(--sz)*.15 + 3px);overflow-wrap:anywhere;line-height:1.1}
+  .token .rl{font-size:calc(var(--sz)*.11 + 3px);color:var(--muted);line-height:1.1}
+  .token.loup{border-color:var(--red)}
+  .token.village{border-color:var(--green)}
+  .token.solo{border-color:var(--violet)}
+  .token.dead{opacity:.45;filter:grayscale(1);border-style:dashed}
+  .token.dead .nm{text-decoration:line-through}
+  .token.selected{box-shadow:0 0 0 4px var(--accent)}
+  /* Joueur désigné pendant un tour (cible de la Voyante, victime des loups…) */
+  .token.tgt{box-shadow:0 0 0 4px var(--blue)}
+  .token .tg{position:absolute;bottom:0;right:0;translate:30% 30%;min-width:22px;height:22px;padding:0 5px;border-radius:999px;
+    background:var(--blue);color:#fff;font-weight:800;font-size:12px;line-height:1;display:none;place-items:center;pointer-events:none}
+  .token.tgt .tg{display:grid}
+  /* Repères posés pendant la partie : 💘 amoureux, 🪈 charmé, 🐱 miaou, 🚫 ne vote plus, 💼 défendu par l'Avocat */
+  .token .mk{position:absolute;top:0;left:0;translate:-30% -35%;font-size:clamp(11px,calc(var(--sz)*.17),17px);
+    line-height:1;letter-spacing:-2px;pointer-events:none}
+  .picking .token:not(.dead){cursor:pointer}
+  .hide-roles .token .mk{display:none}
+  .token.enter{animation:pop .25s ease-out}
+  /* Déplacement façon iPhone : le jeton tenu est soulevé et suit le doigt,
+     les autres frétillent et glissent pour lui faire de la place. */
+  .token.dragging{transition:scale .18s,box-shadow .15s;scale:1.12;cursor:grabbing;z-index:10;box-shadow:0 14px 34px #000b}
+  .token.selected.dragging{box-shadow:0 0 0 4px var(--accent),0 14px 34px #000b}
+  .reordering .token:not(.dragging){animation:wiggle .14s ease-in-out infinite alternate}
+  .reordering .token:nth-child(even):not(.dragging){animation-duration:.16s;animation-direction:alternate-reverse}
+  @keyframes wiggle{from{rotate:-1.5deg}to{rotate:1.5deg}}
+  @keyframes pop{from{scale:.6;opacity:0}}
+  @media(prefers-reduced-motion:reduce){.reordering .token:not(.dragging),.token.enter{animation:none}}
+  /* Pastille « ? » en haut à droite du joueur : ouvre la fiche de son rôle */
+  .token .help{position:absolute;top:0;right:0;translate:30% -30%;width:clamp(20px,calc(var(--sz)*.24),28px);
+    aspect-ratio:1;padding:0;border-radius:50%;background:var(--panel);border:1.5px solid var(--muted);
+    color:var(--muted);font-weight:800;font-size:clamp(11px,calc(var(--sz)*.14),16px);line-height:1;
+    display:grid;place-items:center}
+  .token .help::after{content:"";position:absolute;inset:-6px}
+  @media(hover:hover){.token .help:hover{background:var(--accent);border-color:var(--accent);color:#22180a;filter:none}}
+  .hide-roles .token .rl{visibility:hidden}
+  .hide-roles .token .emo{visibility:hidden}
+  .hide-roles .token{border-color:var(--line)}
+  .hide-roles .token .help{display:none}
+  .side{display:flex;flex-direction:column;gap:14px}
+  .side h3{margin:0 0 10px;font-size:1rem}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  /* Panneau d'actions du joueur cliqué : à côté de son jeton, ou en bas de l'écran sur téléphone */
+  .pmenu{position:absolute;z-index:20;width:280px;padding:12px;display:flex;flex-direction:column;gap:7px;
+    border-radius:16px;background:var(--panel);border:1px solid var(--line);box-shadow:0 16px 44px #000a;
+    text-align:left;animation:pmIn .14s ease-out;transition:left .25s,top .25s}
+  @keyframes pmIn{from{opacity:0;scale:.94}}
+  .pm-head{display:flex;align-items:center;gap:10px;margin-bottom:2px}
+  .pm-emo{font-size:1.9rem;line-height:1}
+  .pm-who{flex:1;min-width:0}
+  .pm-name{font-weight:700;font-size:1.05rem;overflow-wrap:anywhere}
+  .pm-role{font-size:.85rem}
+  .pm-row{display:flex;align-items:center;gap:8px}
+  .pm-row label{width:38px;font-size:.82rem;color:var(--muted)}
+  .pm-row input,.pm-row select{flex:1}
+  .pmenu button,.pmenu input,.pmenu select{padding-top:7px;padding-bottom:7px}
+  @media(max-width:600px){
+    .pmenu{position:fixed;left:8px!important;top:auto!important;right:8px;bottom:8px;width:auto;
+      max-height:calc(100vh - 16px);overflow:auto;animation-name:pmUp}
+    @keyframes pmUp{from{opacity:0;translate:0 24px}}
+  }
+  ol.night{margin:0;padding-left:20px;line-height:1.7;font-size:.92rem}
+  ol.night li.off{opacity:.35;text-decoration:line-through}
+  ol.night li.done{opacity:.5}
+  ol.night li.cur{font-weight:800;color:var(--accent)}
+  /* Historique de la partie */
+  .logbox{max-height:340px;overflow:auto;font-size:.88rem;line-height:1.4;display:flex;flex-direction:column;gap:4px;scrollbar-width:thin}
+  .logbox .lh{margin-top:8px;font-weight:700;font-size:.78rem;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+  .logbox .lh:first-child{margin-top:0}
+  .logbox .le{display:flex;gap:7px}
+  .logbox .le .ic{flex:none}
+  .logbox p{margin:0}
+
+  /* Fiche de rôle */
+  #roleDlg{--camp:var(--muted);padding:0;width:min(440px,calc(100vw - 32px));color:var(--text);background:var(--panel);
+    border:1px solid var(--line);border-top:5px solid var(--camp);border-radius:18px;box-shadow:0 20px 60px #000a}
+  #roleDlg.village{--camp:var(--green)}
+  #roleDlg.loup{--camp:var(--red)}
+  #roleDlg.solo{--camp:var(--violet)}
+  #roleDlg::backdrop{background:#060818cc}
+  #roleDlg[open]{animation:dlgIn .18s ease-out}
+  @keyframes dlgIn{from{opacity:0;translate:0 12px}}
+  .dlg-in{position:relative;padding:22px}
+  .dlg-x{position:absolute;top:12px;right:12px}
+  .r-head{display:flex;align-items:center;gap:14px;padding-right:44px}
+  .r-emo{font-size:3rem;line-height:1}
+  .r-head h2{margin:0 0 5px;font-size:1.4rem}
+  .r-camp{display:flex;align-items:baseline;gap:7px;font-size:.88rem;color:var(--muted)}
+  .r-camp::before{content:"";flex:none;width:9px;height:9px;border-radius:50%;background:var(--camp)}
+  .r-sec{margin-top:16px}
+  .r-sec h4{margin:0 0 4px;font-size:.76rem;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+  .r-sec p{margin:0;line-height:1.5}
+  .r-tip{margin-top:16px;padding:10px 12px;border-radius:12px;background:#11152e;font-size:.92rem;line-height:1.45}
+  .r-coin{display:flex;align-items:center;gap:12px;margin-top:16px;font-weight:700}
+  #rCoin.flip{animation:coin .35s ease-out}
+  @keyframes coin{from{opacity:0;scale:.5}}
+
+  /* Message bref en bas de l'écran (après un retour en arrière) */
+  #toast{position:fixed;left:50%;bottom:22px;translate:-50% 16px;max-width:calc(100vw - 32px);padding:10px 18px;
+    border-radius:999px;background:#0b0e20;border:1px solid var(--line);box-shadow:0 8px 24px #0008;
+    opacity:0;pointer-events:none;transition:opacity .2s,translate .2s;z-index:50}
+  #toast.on{opacity:1;translate:-50% 0}
+  @media(max-width:600px){             /* en haut sur téléphone : le bas de l'écran est pris par le panneau d'actions */
+    #toast{bottom:auto;top:12px;translate:-50% -16px}
+  }
+
+  /* Action ou vérité */
+  .aov{max-width:720px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+  .aov-pane{display:flex;flex-direction:column;gap:16px}
+  .tabs{display:flex;gap:4px;padding:4px;border-radius:12px;background:#11152e}
+  .tabs button{flex:1;background:transparent;padding:9px 8px}
+  .tabs button.on{background:var(--accent);color:#22180a;font-weight:700}
+  .aov-h{margin:0 0 10px;font-size:1rem}
+  /* Catégories en jeu : on touche une catégorie pour la mettre de côté ou la reprendre */
+  .cchips{display:flex;flex-wrap:wrap;gap:6px}
+  .cchip{padding:6px 12px;border-radius:999px;background:var(--panel2);border:1.5px solid var(--accent);font-size:.92rem}
+  .cchip .n{color:var(--muted);margin-left:5px;font-size:.85em}
+  .cchip.off{border-color:var(--line);opacity:.5;text-decoration:line-through}
+  /* Éditeur de questions */
+  .qform{display:flex;flex-direction:column;gap:10px}
+  .qform .row select{flex:1 1 140px}
+  .qfilters{display:flex;flex-wrap:wrap;gap:8px}
+  .qfilters input{flex:2 1 200px}
+  .qfilters select{flex:1 1 150px}
+  #qCount{margin:10px 0 0;font-size:.88rem}
+  .qgroup h4{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:18px 0 4px;font-size:.95rem}
+  .qgroup h4 span{font-weight:400;font-size:.82rem;color:var(--muted)}
+  .qi{display:flex;align-items:flex-start;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+  .qt{flex:none;margin-top:2px;padding:3px 7px;border-radius:6px;font-size:.68rem;font-weight:800;letter-spacing:.06em}
+  .qt.a{background:#e5484d33;color:#ff9a9d}
+  .qt.v{background:#5b8def33;color:#a9c3ff}
+  .qx{flex:1;min-width:0;line-height:1.4;overflow-wrap:break-word}
+  .qi button{flex:none;padding:4px 9px}
+  .qundo{display:flex;align-items:center;gap:10px;margin-top:10px;padding:8px 12px;border-radius:10px;background:#11152e;font-size:.9rem}
+  .qundo span{flex:1}
+  #aovWho{text-align:center;font-size:1.7rem;font-weight:700;min-height:2.2rem}
+  .choice{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .choice button{padding:26px 10px;font-size:1.35rem;font-weight:800;border-radius:16px}
+  .b-action{background:var(--red)}
+  .b-verite{background:var(--blue)}
+  #aovCard{min-height:150px;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    text-align:center;font-size:1.35rem;line-height:1.4}
+  #aovCard .tag{font-size:.85rem;font-weight:800;letter-spacing:.1em;margin-bottom:10px}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+  .chip{background:var(--panel2);border-radius:999px;padding:5px 6px 5px 12px;display:flex;align-items:center;gap:6px}
+  .chip button{padding:0 7px;border-radius:999px;background:transparent}
+</style>
+</head>
+<body>
+
+<!-- ============ ACCUEIL ============ -->
+<section id="home" class="screen active">
+  <h1>🎲 Mes Jeux</h1>
+  <p class="sub muted">Choisis un jeu pour commencer</p>
+  <div class="games">
+    <div class="game-card" onclick="show('lg')">
+      <div class="ico">🐺</div><h2>Loup-Garou</h2>
+      <div class="muted">Panneau du maître du jeu</div>
+    </div>
+    <div class="game-card" onclick="show('aov')">
+      <div class="ico">🎭</div><h2>Action ou Vérité</h2>
+      <div class="muted">Le classique des soirées</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ LOUP-GAROU ============ -->
+<section id="lg" class="screen">
+  <div class="topbar">
+    <button class="ghost" onclick="show('home')">← Accueil</button>
+    <h1>🐺 Loup-Garou</h1>
+    <span class="row">
+      <button id="undoBtn" class="ghost" onclick="undo()">↩ Annuler</button>
+      <button id="redoBtn" class="ghost" onclick="redo()">↪ Rétablir</button>
+      <span id="lgTopBtns" class="row"></span>
+    </span>
+  </div>
+
+  <!-- Préparation : les joueurs, puis une carte par catégorie de rôles (une colonne chacune sur ordinateur) -->
+  <div id="lgSetup" class="setup">
+    <div class="card pcard">
+      <h3 style="margin-top:0">Joueurs (<span id="pCount">0</span>)</h3>
+      <form class="row" onsubmit="addSetupPlayer(event)">
+        <input id="newName" placeholder="Nom du joueur" style="flex:1" autocomplete="off">
+        <button class="primary">Ajouter</button>
+      </form>
+      <ul id="setupList" class="plist"></ul>
+    </div>
+    <div id="roleRows" class="cats"></div>
+    <div class="card setup-foot">
+      <div class="ev">
+        <div class="ev-txt">
+          <b>⚡ Événement : Dieu est le loup-garou</b>
+          <span class="muted">Tous les joueurs sont Villageois : le loup-garou, c'est toi. À annoncer au début : « Tout le monde est tuable. »</span>
+        </div>
+        <button id="evBtn" class="mini" onclick="toggleEvent()"></button>
+      </div>
+      <p id="roleInfo" class="muted"></p>
+      <button id="startBtn" class="primary" onclick="startGame()">Distribuer les rôles et lancer la partie</button>
+    </div>
+  </div>
+
+  <!-- Partie -->
+  <div id="lgGame" class="game" style="display:none">
+    <div>
+      <div id="circle">
+        <!-- Centre : un clic fait passer au tour suivant -->
+        <div id="center" title="Clique pour passer au tour suivant">
+          <div class="phase" id="phase"></div>
+          <div class="st-title" id="stTitle"></div>
+          <div id="stHost">
+            <div id="stDetail"><div id="stBody"></div><div id="stats"></div></div>
+          </div>
+          <button class="primary" id="phaseBtn"></button>
+          <div id="winner"></div>
+        </div>
+        <!-- Panneau d'actions : s'ouvre à côté du joueur sur lequel on clique -->
+        <div id="editor" class="pmenu" style="display:none">
+          <div class="pm-head">
+            <span class="pm-emo" id="pmEmo"></span>
+            <div class="pm-who"><div class="pm-name" id="pmName"></div><div class="pm-role muted" id="pmRole"></div></div>
+            <button class="ghost mini" onclick="selectPlayer(null)" aria-label="Fermer">✕</button>
+          </div>
+          <button id="edKill" onclick="edToggleDead()"></button>
+          <div class="pm-row" id="edRoleBox">
+            <label for="edRole">Rôle</label><select id="edRole" onchange="edSetRole()"></select>
+            <button class="mini" onclick="showRole(cur())" title="Détail du rôle" aria-label="Détail du rôle">?</button>
+          </div>
+          <div class="pm-row"><label for="edName">Nom</label><input id="edName" oninput="edRename()"></div>
+          <div class="grid2">
+            <button onclick="edMove(-1)">↺ Reculer</button>
+            <button onclick="edMove(1)">Avancer ↻</button>
+          </div>
+          <button class="ghost" onclick="edRemove()">Retirer du jeu</button>
+        </div>
+      </div>
+      <!-- Détail du tour en cours, sous le cercle quand celui-ci est trop petit (téléphone) -->
+      <div class="card st-card" id="stCard" style="display:none"></div>
+      <p class="muted" style="text-align:center;font-size:.85rem;margin:14px 0 0">Clique au centre pour passer au tour suivant · pendant un tour, touche les joueurs désignés · appui long (ou clic droit) sur un joueur pour son panneau · glisse-le pour le changer de place</p>
+    </div>
+    <div class="side">
+      <div class="card" id="eventCard" style="display:none;border-color:var(--accent)">
+        <h3>⚡ Événement : Dieu est le loup-garou</h3>
+        <p class="muted" style="font-size:.9rem;margin:0">Tous les joueurs sont Villageois : le loup-garou, c'est toi. Au début de la partie, annonce seulement : « Tout le monde est tuable. »</p>
+      </div>
+
+      <div class="card">
+        <h3>Ordre de la nuit</h3>
+        <ol class="night" id="nightOrder"></ol>
+      </div>
+
+      <div class="card">
+        <h3>📜 Historique</h3>
+        <div class="logbox" id="logBox"></div>
+      </div>
+
+      <div class="card">
+        <h3>Options</h3>
+        <div class="row">
+          <button onclick="toggleHide()" id="hideBtn"></button>
+          <button onclick="addInGame()">+ Joueur</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ ACTION OU VÉRITÉ ============ -->
+<section id="aov" class="screen">
+  <div class="topbar">
+    <button class="ghost" onclick="show('home')">← Accueil</button>
+    <h1>🎭 Action ou Vérité</h1>
+  </div>
+  <div class="aov">
+    <div class="tabs" role="tablist">
+      <button id="aovTabPlay" role="tab" onclick="aovTab('play')">🎲 Jouer</button>
+      <button id="aovTabQ" role="tab" onclick="aovTab('q')">📝 Questions</button>
+    </div>
+
+    <!-- Jouer -->
+    <div id="aovPlay" class="aov-pane">
+      <div class="card">
+        <form class="row" onsubmit="aovAdd(event)">
+          <input id="aovName" placeholder="Ajouter un joueur (facultatif)" style="flex:1" autocomplete="off">
+          <button class="primary">Ajouter</button>
+          <button type="button" class="ghost" onclick="aovImport()">Reprendre ceux du Loup-Garou</button>
+        </form>
+        <div class="chips" id="aovChips"></div>
+      </div>
+      <div class="card">
+        <h3 class="aov-h">Catégories en jeu</h3>
+        <div class="cchips" id="aovCats"></div>
+      </div>
+      <div id="aovWho"></div>
+      <div class="choice">
+        <button class="b-action" onclick="aovDraw('a')">ACTION</button>
+        <button class="b-verite" onclick="aovDraw('v')">VÉRITÉ</button>
+      </div>
+      <div class="card" id="aovCard"><span class="muted">Choisis Action ou Vérité…</span></div>
+      <button class="primary" onclick="aovNext()">Joueur suivant →</button>
+    </div>
+
+    <!-- Questions : ajouter et supprimer -->
+    <div id="aovQs" class="aov-pane" style="display:none">
+      <form class="card qform" onsubmit="aovQAdd(event)">
+        <h3 class="aov-h" style="margin:0">Ajouter une question</h3>
+        <textarea id="qText" rows="2" placeholder="Écris une action ou une vérité…" required></textarea>
+        <div class="row">
+          <select id="qType" aria-label="Type"><option value="a">Action</option><option value="v">Vérité</option></select>
+          <select id="qCat" aria-label="Catégorie"></select>
+          <button class="primary">Ajouter</button>
+        </div>
+      </form>
+      <div class="card">
+        <div class="qfilters">
+          <input id="qSearch" type="search" placeholder="Rechercher une question…" oninput="aovQRender()" aria-label="Rechercher">
+          <select id="qFType" onchange="aovQRender()" aria-label="Filtrer par type">
+            <option value="">Actions et vérités</option><option value="a">Actions</option><option value="v">Vérités</option>
+          </select>
+          <select id="qFCat" onchange="aovQRender()" aria-label="Filtrer par catégorie"></select>
+        </div>
+        <div id="qUndo"></div>
+        <p class="muted" id="qCount"></p>
+        <div id="qList"></div>
+        <button class="ghost" style="margin-top:16px" onclick="aovQReset()">Remettre les questions d'origine</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Fiche de rôle, ouverte par le « ? » d'un joueur -->
+<dialog id="roleDlg" aria-labelledby="rName">
+  <div class="dlg-in">
+    <button class="ghost mini dlg-x" onclick="this.closest('dialog').close()" aria-label="Fermer">✕</button>
+    <div class="r-head">
+      <div class="r-emo" id="rEmo"></div>
+      <div><h2 id="rName"></h2><div class="r-camp" id="rCamp"></div></div>
+    </div>
+    <div class="r-sec"><h4>La nuit</h4><p id="rWhen"></p></div>
+    <div class="r-sec"><h4>Pouvoir</h4><p id="rDesc"></p></div>
+    <div class="r-tip" id="rTipBox">💡 <span id="rTip"></span></div>
+    <div class="r-coin" id="rCoinBox">
+      <button class="primary mini" onclick="flipCoin()">🪙 Pile ou face</button>
+      <span id="rCoin" aria-live="polite"></span>
+    </div>
+  </div>
+</dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+/* ---------- Outils ---------- */
+const $ = id => document.getElementById(id);
+function load(k, d){ try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; }catch(e){ return d; } }
+function save(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+function el(tag, cls, txt){ const e=document.createElement(tag); if(cls) e.className=cls; if(txt!=null) e.textContent=txt; return e; }
+function show(id){
+  document.querySelectorAll('.screen').forEach(s => s.classList.toggle('active', s.id===id));
+  if(id==='lg') renderLG();
+  if(id==='aov') aovRender();
+  window.scrollTo(0,0);
+}
+
+/* =====================================================
+   LOUP-GAROU
+   ===================================================== */
+const ROLES = {
+  villageois:{n:'Villageois', e:'🧑‍🌾', t:'village'},
+  loup:      {n:'Loup-Garou', e:'🐺', t:'loup'},
+  voyante:   {n:'Voyante', e:'🔮', t:'village'},
+  sorciere:  {n:'Sorcière', e:'🧪', t:'village'},
+  chasseur:  {n:'Chasseur', e:'🏹', t:'village'},
+  cupidon:   {n:'Cupidon', e:'💘', t:'village'},
+  petitefille:{n:'Petite Fille', e:'👧', t:'village'},
+  salvateur: {n:'Salvateur', e:'🛡️', t:'village'},
+  ancien:    {n:'Ancien', e:'👴', t:'village'},
+  idiot:     {n:'Idiot du village', e:'🤪', t:'village'},
+  voleur:    {n:'Voleur', e:'🦹', t:'village'},
+  loupblanc: {n:'Loup-Garou blanc', e:'🐺', t:'solo'},
+  flute:     {n:'Joueur de flûte', e:'🪈', t:'solo'},
+  /* Rôles maison */
+  miaou:     {n:'Miaou', e:'🐱', t:'village'},
+  vieuxchasseur:{n:'Vieux chasseur', e:'🧓', t:'village'},
+  bombe:     {n:'Bombe nucléaire', e:'💣', t:'village'},
+  football:  {n:'Football', e:'⚽', t:'village'},
+  titan:     {n:'Titan colossal', e:'🗿', t:'loup'},
+  illusionniste:{n:'Illusionniste', e:'🎩', t:'village'},
+  charrette: {n:'Villageois charrette', e:'🛒', t:'village'},
+  prouveur:  {n:'Prouveur', e:'💬', t:'village'},
+  /* Rôles de la communauté (passive : joue seul, mais n'empêche ni le village ni les loups de gagner) */
+  garde:     {n:'Garde du corps', e:'💂', t:'village'},
+  detective: {n:'Détective', e:'🔍', t:'village'},
+  justicier: {n:'Justicier', e:'🤠', t:'village'},
+  maire:     {n:'Maire', e:'🏅', t:'village'},
+  medium:    {n:'Médium', e:'👻', t:'village'},
+  francmacon:{n:'Franc-maçon', e:'🤝', t:'village'},
+  avocat:    {n:'Avocat', e:'💼', t:'village'},
+  bouffon:   {n:'Bouffon', e:'🃏', t:'solo', passive:true},
+  tueur:     {n:'Tueur en série', e:'🔪', t:'solo'},
+  deguise:   {n:'Loup déguisé', e:'🥸', t:'loup'}
+};
+/* Catégories affichées à la préparation et dans le choix du rôle d'un joueur */
+const CATS = [
+  ['base', 'Rôles de base', ['villageois','loup','voyante','sorciere','chasseur','cupidon','petitefille','voleur']],
+  ['mine', 'Mes rôles', ['miaou','vieuxchasseur','bombe','football','titan','illusionniste','charrette','prouveur']],
+  ['ext',  'Extensions', ['salvateur','ancien','idiot','loupblanc','flute']],
+  ['com',  'Communauté', ['garde','detective','justicier','maire','medium','francmacon','avocat','bouffon','tueur','deguise']]
+];
+const NIGHT = [
+  ['voleur','Voleur (1ʳᵉ nuit)'], ['cupidon','Cupidon (1ʳᵉ nuit)'], ['miaou','Miaou (1ʳᵉ nuit)'],
+  ['francmacon','Francs-maçons (1ʳᵉ nuit)'], ['football','Football'], ['salvateur','Salvateur'], ['garde','Garde du corps'],
+  ['voyante','Voyante'], ['detective','Détective'],
+  /* 3ᵉ élément : les autres rôles qui se réveillent au même appel */
+  ['loup','Loups-Garous',['loupblanc','deguise','titan']], ['titan','Titan colossal (tape la victime)'],
+  ['loupblanc','Loup-Garou blanc (1 nuit sur 2)'],
+  ['sorciere','Sorcière'], ['tueur','Tueur en série'], ['justicier','Justicier (une seule fois)'],
+  ['flute','Joueur de flûte'], ['illusionniste','Illusionniste'], ['avocat','Avocat'], ['medium','Médium'],
+  /* les deux derniers ne se réveillent pas : ce sont des rappels pour le maître du jeu */
+  ['vieuxchasseur','Vieux chasseur : pile ou face (2ᵉ tour)'], ['prouveur','Prouveur : annoncer sa phrase']
+];
+
+/* Fiches de rôle : w = quand il agit la nuit, d = son pouvoir, c = conseil pour le maître du jeu */
+const CAMPS = {village:'Camp du village', loup:'Camp des loups-garous', solo:'Joue en solitaire'};
+const ROLE_INFO = {
+  villageois:{w:"Dort toute la nuit.",
+    d:"Aucun pouvoir spécial. Le jour, il débat et vote pour éliminer ceux qu'il soupçonne d'être des loups-garous. Il gagne avec le village quand tous les loups sont éliminés."},
+  loup:{w:"Chaque nuit, avec les autres loups-garous.",
+    d:"Les loups-garous ouvrent les yeux ensemble et désignent en silence une victime à dévorer. Le jour, ils se font passer pour de simples villageois. Ils gagnent quand le village est éliminé."},
+  voyante:{w:"Chaque nuit, avant les loups-garous.",
+    d:"Elle désigne un joueur et le maître du jeu lui montre secrètement son rôle. À elle d'orienter les votes du village sans trop se dévoiler, sinon les loups en feront leur prochaine victime."},
+  sorciere:{w:"Chaque nuit, après les loups-garous.",
+    d:"Elle possède deux potions, utilisables une seule fois chacune dans la partie : la potion de vie, pour sauver la victime des loups (elle-même comprise), et la potion de mort, pour éliminer le joueur de son choix.",
+    c:"Montre-lui la victime des loups, puis pose toujours les deux questions (« veux-tu la sauver ? », « veux-tu tuer quelqu'un ? »), même quand ses potions sont épuisées, pour ne pas la trahir."},
+  chasseur:{w:"Dort toute la nuit.",
+    d:"Quand il meurt, de nuit comme de jour, il tire une dernière fois : il désigne aussitôt un joueur, qui est éliminé avec lui."},
+  cupidon:{w:"La première nuit seulement.",
+    d:"Il désigne deux joueurs, lui-même s'il le souhaite, qui tombent amoureux. Si l'un des deux meurt, l'autre meurt aussitôt de chagrin. Deux amoureux de camps opposés (un loup et un villageois) ne gagnent que s'ils restent les deux derniers survivants.",
+    c:"Après son choix, touche l'épaule des deux amoureux : ils ouvrent les yeux pour se reconnaître, puis se rendorment."},
+  petitefille:{w:"Pendant le tour des loups-garous.",
+    d:"Elle peut entrouvrir les yeux pour espionner les loups-garous pendant qu'ils choisissent leur victime. Mais si les loups la surprennent, c'est elle qui est dévorée à la place de la victime prévue."},
+  salvateur:{w:"Chaque nuit, avant les loups-garous.",
+    d:"Il protège le joueur de son choix : si les loups l'attaquent cette nuit-là, il survit. Il peut se protéger lui-même, mais jamais la même personne deux nuits de suite."},
+  ancien:{w:"Dort toute la nuit.",
+    d:"Il résiste à la première attaque des loups-garous : il faut le dévorer deux fois pour le tuer. En revanche, s'il est éliminé par le village (vote, chasseur ou sorcière), il meurt pour de bon et tous les villageois perdent leurs pouvoirs."},
+  idiot:{w:"Dort toute la nuit.",
+    d:"Si le village vote contre lui, il révèle sa carte et reste en vie, mais il perd son droit de vote jusqu'à la fin de la partie. Les loups-garous, eux, peuvent toujours le dévorer."},
+  voleur:{w:"La première nuit seulement, avant tout le monde.",
+    d:"Deux cartes sont mises de côté en début de partie. Il les regarde et peut échanger sa carte contre l'une d'elles ; si ce sont deux loups-garous, il doit en prendre une. Il joue ensuite ce nouveau rôle.",
+    c:"Prévois deux rôles en plus, mis de côté. S'il échange, change son rôle ici avec « Modifier »."},
+  loupblanc:{w:"Chaque nuit avec les loups, puis seul une nuit sur deux.",
+    d:"Il dévore avec la meute comme un loup-garou ordinaire. Mais une nuit sur deux, il se réveille seul une seconde fois et peut éliminer un loup-garou. Son but : être le tout dernier survivant."},
+  flute:{w:"Chaque nuit, en dernier.",
+    d:"Il charme deux joueurs par nuit. Les joueurs charmés gardent leur rôle et continuent à jouer normalement. Il gagne seul dès que tous les joueurs encore en vie sont charmés.",
+    c:"Après son tour, touche les nouveaux charmés : ils se réveillent pour se reconnaître, puis se rendorment."},
+  /* Rôles maison (coin = tirage à pile ou face proposé dans la fiche) */
+  miaou:{w:"La première nuit seulement.",
+    d:"Il peut désigner un joueur, qui devra dire « miaou » pendant toute la partie."},
+  vieuxchasseur:{w:"Dort toute la nuit.",
+    d:"Au deuxième tour, le maître du jeu tire à pile ou face : pile, il meurt (« j'ai glissé, chef ! ») ; face, il survit. Et quand il meurt, quelle qu'en soit la raison, il tire comme un chasseur : il désigne un joueur, qui est éliminé avec lui.",
+    coin:{pile:"il meurt", face:"il survit"}},
+  bombe:{w:"Dort toute la nuit.",
+    d:"S'il est éliminé par le vote du village, il explose : ses deux voisins meurent et lui survit, mais il devient simple villageois.",
+    c:"Tue ses deux voisins, puis passe son rôle en Villageois avec « Modifier »."},
+  football:{w:"Se réveille pour désigner un joueur.",
+    d:"Il annule les capacités du personnage qu'il désigne."},
+  titan:{w:"Chaque nuit, pendant le tour des loups-garous.",
+    d:"Pendant le tour des loups-garous, il doit se lever et aller taper lui-même la personne qui va être tuée."},
+  illusionniste:{w:"Se réveille pour désigner un joueur et sa cible.",
+    d:"Il choisit un joueur, qui devra voter pour la personne que l'Illusionniste lui désigne."},
+  charrette:{w:"Dort toute la nuit.",
+    d:"Quand il meurt, il emporte avec lui la personne assise à sa droite."},
+  prouveur:{w:"Chaque nuit, le maître du jeu dit la phrase du lendemain.",
+    d:"Chaque jour, il doit dire la phrase donnée pendant la nuit par le maître du jeu. S'il ne la dit pas, il meurt."},
+  /* Rôles de la communauté : des classiques des variantes entre joueurs */
+  garde:{w:"Chaque nuit, avant les loups-garous.",
+    d:"Il choisit un joueur à protéger. Si les loups-garous attaquent ce joueur cette nuit-là, c'est le Garde du corps qui meurt à sa place."},
+  detective:{w:"Chaque nuit, après la Voyante.",
+    d:"Il désigne deux joueurs et le maître du jeu lui indique d'un signe de tête s'ils sont dans le même camp ou non. Il n'apprend jamais leur rôle exact."},
+  justicier:{w:"Chaque nuit, tant qu'il n'a pas utilisé son pouvoir.",
+    d:"Une seule fois dans la partie, il peut éliminer pendant la nuit le joueur de son choix. À lui de bien viser : s'il se trompe, c'est un villageois de moins."},
+  maire:{w:"Dort toute la nuit.",
+    d:"Quand il le souhaite, il révèle sa carte : à partir de ce moment, son vote compte double."},
+  medium:{w:"Chaque nuit, en dernier.",
+    d:"Il pose une question à un joueur éliminé, qui lui répond seulement par oui ou par non, d'un signe de tête."},
+  francmacon:{w:"La première nuit seulement.",
+    d:"Les francs-maçons ouvrent les yeux ensemble la première nuit pour se reconnaître : chacun sait que les autres sont d'honnêtes villageois. Ils n'ont pas d'autre pouvoir.",
+    c:"Mets-en au moins deux dans la partie."},
+  avocat:{w:"Chaque nuit, en fin de nuit.",
+    d:"Il désigne un joueur à défendre : le lendemain, ce joueur ne peut pas être éliminé par le vote du village. Il ne peut pas défendre la même personne deux jours de suite.",
+    c:"Si le village vote contre son client, annonce simplement qu'il est sauvé par son avocat."},
+  bouffon:{w:"Dort toute la nuit.",
+    d:"Il joue seul et son but est de se faire éliminer par le vote du village : s'il y parvient, il gagne. Mourir autrement ne lui rapporte rien."},
+  tueur:{w:"Chaque nuit, après les loups-garous.",
+    d:"Il joue seul, contre tout le monde : chaque nuit, il élimine le joueur de son choix. Il gagne s'il est le dernier survivant."},
+  deguise:{w:"Chaque nuit, avec les autres loups-garous.",
+    d:"C'est un loup-garou comme les autres, mais si bien déguisé que la Voyante le voit comme un simple villageois."}
+};
+
+let lg = load('lg_state', null) || {started:false, players:[], counts:{loup:1, voyante:1}, hide:false, phase:0, nextId:1};
+let selected = null;
+function saveLG(){ save('lg_state', lg); }
+function newPlayer(name){ return {id: lg.nextId++, name, role:'villageois', dead:false}; }
+function byId(id){ return lg.players.find(p => p.id===id); }
+function who(p){ return (p && p.name || '').trim() || 'ce joueur'; }
+/* « de Paul », mais « d'Alice » et « d'Hugo » */
+function de(name){ return (/^([aeiouhàâäéèêëîïôöùûüœ]|y[^aeiouy])/i.test(name) ? "d'" : 'de ')+name; }
+function deQui(p){ return de(who(p)); }
+
+/* ----- Retour en arrière -----
+   Juste avant chaque modification, record() garde une copie de la partie.
+   « Annuler » remet la copie précédente, « Rétablir » refait ce qui vient d'être annulé. */
+const HIST_MAX = 80;
+const clone = o => JSON.parse(JSON.stringify(o));
+let hist = load('lg_hist', null);
+if(!hist || !Array.isArray(hist.undo) || !Array.isArray(hist.redo)) hist = {undo:[], redo:[]};
+let histKey = null;   // regroupe une rafale de frappes dans un même champ en une seule étape
+function record(label, key){
+  if(!(key && key===histKey && hist.undo.length)){
+    hist.undo.push({l:label, s:clone(lg)});
+    if(hist.undo.length > HIST_MAX) hist.undo.shift();
+  }
+  hist.redo = []; histKey = key || null;
+  save('lg_hist', hist); updateHistBtns();
+}
+function travel(from, to, word){
+  if(!from.length) return;
+  cancelDrag();
+  const h = from.pop();
+  to.push({l:h.l, s:clone(lg)});
+  lg = Object.assign(h.s, {hide:lg.hide});   // l'affichage (rôles cachés ou non) ne remonte pas le temps
+  if(!byId(selected)) selected = null;
+  histKey = null; saveLG(); save('lg_hist', hist);
+  renderLG(); toast(word+' : '+h.l);
+}
+function undo(){ travel(hist.undo, hist.redo, '↩ Annulé'); }
+function redo(){ travel(hist.redo, hist.undo, '↪ Rétabli'); }
+function updateHistBtns(){
+  const u = hist.undo[hist.undo.length-1], r = hist.redo[hist.redo.length-1];
+  $('undoBtn').disabled = !u; $('undoBtn').title = u ? 'Annuler : '+u.l+' (Ctrl+Z)' : 'Rien à annuler';
+  $('redoBtn').disabled = !r; $('redoBtn').title = r ? 'Rétablir : '+r.l+' (Ctrl+Y)' : 'Rien à rétablir';
+}
+
+function renderLG(){
+  $('lg').classList.toggle('wide', !lg.started);          // la préparation prend toute la largeur pour ses colonnes
+  $('lgSetup').style.display = lg.started ? 'none' : '';
+  $('lgGame').style.display = lg.started ? '' : 'none';
+  const top = $('lgTopBtns'); top.innerHTML='';
+  if(lg.started){
+    const b1 = el('button','ghost','Nouvelle partie (mêmes joueurs)'); b1.onclick = backToSetup; top.appendChild(b1);
+  }
+  updateHistBtns();
+  lg.started ? renderGame() : renderSetup();
+}
+
+/* ----- Préparation ----- */
+function addSetupPlayer(ev){
+  ev.preventDefault();
+  const v = $('newName').value.trim(); if(!v) return;
+  record('Ajout '+de(v));
+  lg.players.push(newPlayer(v)); $('newName').value=''; saveLG(); renderSetup(); $('newName').focus();
+}
+function specialTotal(){ return Object.values(lg.counts).reduce((a,b)=>a+b,0); }
+let catOpen = load('lg_cats', null) || {base:true, mine:true, ext:false, com:false};   // catégories dépliées (téléphone)
+const phoneMQ = matchMedia('(max-width: 759px)');        // même seuil que le CSS : une seule colonne en dessous
+phoneMQ.addEventListener('change', () => { if(!lg.started && $('lg').classList.contains('active')) renderSetup(); });
+/* Événement « Dieu est le loup-garou » (lg.event) : tous les joueurs sont Villageois, le loup est le maître du jeu */
+function toggleEvent(){
+  record(lg.event ? 'Événement désactivé' : 'Événement activé');
+  lg.event = lg.event ? null : 'dieu'; saveLG(); renderSetup();
+}
+function renderSetup(){
+  $('pCount').textContent = lg.players.length;
+  $('evBtn').textContent = lg.event ? 'Activé ✓' : 'Activer'; $('evBtn').className = 'mini'+(lg.event ? ' primary' : '');
+  const ul = $('setupList'); ul.innerHTML='';
+  lg.players.forEach((p,i) => {
+    const li = el('li');
+    li.appendChild(el('span','num',(i+1)+'.'));
+    const inp = el('input'); inp.value = p.name;
+    inp.oninput = () => { record('Nom '+deQui(p)+' modifié', 'name:'+p.id); p.name = inp.value; saveLG(); };
+    inp.onblur = () => { histKey = null; };
+    li.appendChild(inp);
+    const up = el('button','mini','↑'); up.disabled = i===0;
+    up.onclick = () => { record('Déplacement '+deQui(p)); [lg.players[i-1],lg.players[i]]=[lg.players[i],lg.players[i-1]]; saveLG(); renderSetup(); };
+    const dn = el('button','mini','↓'); dn.disabled = i===lg.players.length-1;
+    dn.onclick = () => { record('Déplacement '+deQui(p)); [lg.players[i+1],lg.players[i]]=[lg.players[i],lg.players[i+1]]; saveLG(); renderSetup(); };
+    const rm = el('button','mini','✕');
+    rm.onclick = () => { record('Retrait '+deQui(p)); lg.players.splice(i,1); saveLG(); renderSetup(); };
+    li.append(up,dn,rm); ul.appendChild(li);
+  });
+  const n = lg.players.length, s = specialTotal(), rest = n - s;
+  const rr = $('roleRows'); rr.innerHTML='';
+  const roleRow = k => {
+    const row = el('div','role-row');
+    const nb = el('button','rname'); nb.type = 'button'; nb.title = 'Voir le détail du rôle';   // le nom ouvre la fiche du rôle
+    const ic = el('span','ric', ROLES[k].e); ic.appendChild(el('span','q','?'));
+    nb.append(ic, el('span','rtxt', ROLES[k].n));
+    nb.onclick = () => openRoleSheet(k);
+    const ctr = el('div','ctr');
+    if(k === 'villageois'){                             // pas de compteur : ce sont les joueurs sans autre rôle
+      const c = el('span','cnt auto', lg.event ? n : Math.max(0, rest)); c.title = 'Les joueurs sans autre rôle seront Villageois';
+      ctr.append(el('span','ph'), c, el('span','ph'));
+    } else {
+      const minus = el('button',null,'−'), cnt = el('span','cnt', lg.counts[k]||0), plus = el('button',null,'+');
+      minus.setAttribute('aria-label', '1 '+ROLES[k].n+' en moins'); plus.setAttribute('aria-label', '1 '+ROLES[k].n+' en plus');
+      minus.onclick = () => { if(!lg.counts[k]) return; record('1 '+ROLES[k].n+' en moins'); lg.counts[k]--; saveLG(); renderSetup(); };
+      plus.onclick = () => { record('1 '+ROLES[k].n+' en plus'); lg.counts[k] = (lg.counts[k]||0)+1; saveLG(); renderSetup(); };
+      if(lg.event){ row.classList.add('off'); minus.disabled = plus.disabled = true; }   // les rôles ne comptent pas pendant l'événement
+      ctr.append(minus, cnt, plus);
+    }
+    row.append(nb, ctr); return row;
+  };
+  CATS.forEach(([id, title, keys]) => {                 // une carte par catégorie (une colonne chacune sur ordinateur)
+    const chosen = keys.reduce((a,k) => a+(k==='villageois' ? 0 : lg.counts[k]||0), 0);
+    const sec = el('section','card cat'+(catOpen[id] ? '' : ' closed'));
+    const head = el('button','cat-head'); head.type = 'button';
+    head.append(el('span',null,title), el('span','n', keys.length+' rôles'+(chosen ? ' · '+chosen+' choisi'+(chosen>1 ? 's' : '') : '')));
+    if(phoneMQ.matches) head.setAttribute('aria-expanded', catOpen[id] ? 'true' : 'false');
+    else head.tabIndex = -1;                            // sur ordinateur et tablette, les catégories restent dépliées
+    head.onclick = () => {
+      catOpen[id] = !catOpen[id]; save('lg_cats', catOpen);
+      sec.classList.toggle('closed', !catOpen[id]); head.setAttribute('aria-expanded', catOpen[id] ? 'true' : 'false');
+    };
+    sec.appendChild(head);
+    keys.forEach(k => sec.appendChild(roleRow(k)));
+    rr.appendChild(sec);
+  });
+  let msg, ok = true;
+  if(n < 3){ msg = 'Ajoute au moins 3 joueurs.'; ok = false; }
+  else if(lg.event) msg = 'Événement « Dieu est le loup-garou » : les '+n+' joueurs seront Villageois.';
+  else if(rest < 0){ msg = 'Trop de rôles : '+s+' rôles pour '+n+' joueurs.'; ok = false; }
+  else msg = 'Les '+rest+' joueur(s) restant(s) seront Villageois. Tu pourras changer les rôles à la main ensuite.';
+  $('roleInfo').textContent = msg; $('startBtn').disabled = !ok;
+}
+function startGame(){
+  record('Lancement de la partie');
+  const deck = [];
+  if(!lg.event) Object.entries(lg.counts).forEach(([k,c]) => { for(let i=0;i<c;i++) deck.push(k); });
+  while(deck.length < lg.players.length) deck.push('villageois');
+  shuffle(deck);
+  lg.players.forEach((p,i) => { p.name = p.name.trim() || ('Joueur '+(i+1)); p.role = deck[i]; p.dead = false; });
+  lg.started = true; lg.phase = 0; selected = null;
+  lg.g = newG(); lg.log = []; lg.acts = {}; lg.sel = []; lg.dawn = []; lg.step = 0; lg.steps = nightSteps();
+  addLog('🎲', 'Début de la partie avec '+lg.players.length+' joueurs.');
+  saveLG(); renderLG();
+}
+function backToSetup(){
+  if(!confirm('Terminer cette partie et revenir à la préparation ? Les joueurs sont conservés.')) return;
+  record('Fin de la partie');
+  lg.started = false; selected = null; saveLG(); renderLG();
+}
+
+/* ----- Partie ----- */
+function toggleHide(){ lg.hide = !lg.hide; saveLG(); renderGame(); }
+/* ===== Déroulé de la partie : un clic au centre fait passer au tour suivant =====
+   La nuit, chaque rôle est appelé à son tour et le maître du jeu touche le ou les joueurs qu'il désigne.
+   À l'aube, les morts sont appliquées ; le jour, le village vote. Tout est noté dans l'historique (lg.log).
+   q = consigne, n = joueurs à désigner, min = minimum si on en désigne, first = 1ʳᵉ nuit seulement,
+   even = nuits paires, night2 = 2ᵉ nuit seulement, once = pouvoir à usage unique. */
+const STEP = {
+  voleur:    {first:1, q:"Montre-lui les deux cartes mises de côté. S'il en prend une, change son rôle dans son panneau (appui long sur lui)."},
+  cupidon:   {first:1, n:2, min:2, q:"Qui sont les deux amoureux ?"},
+  miaou:     {first:1, n:1, q:"Qui devra dire « miaou » pendant toute la partie ?"},
+  francmacon:{first:1, q:"Les francs-maçons ouvrent les yeux et se reconnaissent."},
+  football:  {n:1, q:"Quel joueur perd ses capacités cette nuit ?"},
+  salvateur: {n:1, q:"Qui protège-t-il des loups cette nuit ?"},
+  garde:     {n:1, q:"Qui protège-t-il ? Si ce joueur est attaqué, le Garde du corps meurt à sa place."},
+  voyante:   {n:1, q:"Qui la Voyante regarde-t-elle ?"},
+  detective: {n:2, min:2, q:"Quels deux joueurs compare-t-il ?"},
+  loup:      {n:1, q:"Qui les loups-garous dévorent-ils ?"},
+  titan:     {},
+  loupblanc: {even:1, n:1, q:"Le Loup-Garou blanc dévore-t-il un loup ? Touche-le, ou passe."},
+  sorciere:  {n:1},
+  tueur:     {n:1, q:"Qui le Tueur en série élimine-t-il ?"},
+  justicier: {once:1, n:1, q:"Le Justicier tire-t-il cette nuit ? Touche sa cible, ou passe."},
+  flute:     {n:2, q:"Quels joueurs le Joueur de flûte charme-t-il ?"},
+  illusionniste:{n:2, min:2, q:"Touche le joueur manipulé, puis celui pour qui il devra voter."},
+  avocat:    {n:1, q:"Qui l'Avocat défend-il au vote de demain ?"},
+  medium:    {q:"Il pose une question à un joueur mort, qui répond par oui ou par non."},
+  vieuxchasseur:{night2:1, q:"Lance la pièce : pile, il meurt à l'aube ; face, il survit."},
+  prouveur:  {q:"Donne-lui la phrase qu'il devra dire demain (tu peux la noter ici)."}
+};
+const STEP_NAME = {loup:'Loups-Garous', francmacon:'Francs-maçons'};
+const isNight = () => lg.phase % 2 === 0;
+const dayNum = () => Math.floor(lg.phase/2) + 1;
+const curStep = () => lg.steps && lg.steps[lg.step];
+function newG(){                                  // ce que la partie retient d'un tour à l'autre
+  return {lovers:[], charmed:[], potLife:false, potDeath:false, lastSalv:null, lastClient:null, client:null,
+          justUsed:false, noVote:[], ancien:[], miaou:null, illu:null, phrase:'', winner:'', won:''};
+}
+function addLog(i, t){ lg.log.push({p:lg.phase, i, t}); }
+function roleTag(p){ const r = ROLES[p.role] || ROLES.villageois; return r.e+' '+r.n; }
+function holders(k){                              // joueurs en vie qui se réveillent à l'appel de k
+  const also = (NIGHT.find(x => x[0]===k) || [])[2] || [];
+  return lg.players.filter(p => !p.dead && (p.role===k || also.includes(p.role)));
+}
+function nightSteps(){
+  const steps = [{k:'intro'}], night = dayNum();
+  if(lg.event) return steps.concat({k:'dieu'});
+  NIGHT.forEach(([k]) => {
+    const s = STEP[k];
+    if(!s || !holders(k).length) return;
+    if((s.first && night !== 1) || (s.even && night % 2) || (s.night2 && night !== 2) || (s.once && lg.g.justUsed)) return;
+    steps.push({k});
+  });
+  return steps;
+}
+function ensureFlow(){                            // parties lancées avant l'arrivée du déroulé
+  if(!lg.started || Array.isArray(lg.steps)) return;
+  lg.g = lg.g || newG(); lg.log = lg.log || []; lg.acts = {}; lg.sel = []; lg.dawn = [];
+  lg.step = 0; lg.steps = isNight() ? nightSteps() : [{k:'aube'}, {k:'vote'}];
+}
+function stepN(s){                                // nombre de joueurs à désigner pendant ce tour
+  if(!s) return 0;
+  if(s.k==='dieu' || s.k==='vote' || s.k==='tir') return 1;
+  if(s.k==='sorciere') return lg.g.potDeath ? 0 : 1;
+  return (STEP[s.k] || {}).n || 0;
+}
+/* Appui sur un joueur : pendant un tour qui demande une cible, il est désigné (ou ne l'est plus) ;
+   sinon son panneau d'actions s'ouvre. */
+function tapPlayer(p){
+  const n = stepN(curStep());
+  if(!n){ selectPlayer(selected===p.id ? null : p.id); return; }
+  if(p.dead){ toast(who(p)+" n'est plus en jeu."); return; }
+  const i = lg.sel.indexOf(p.id);
+  if(i >= 0) lg.sel.splice(i, 1);
+  else { if(lg.sel.length >= n) lg.sel.pop(); lg.sel.push(p.id); }
+  selected = null; saveLG(); renderGame();
+}
+function toggleSave(){ lg.acts.save = !lg.acts.save; saveLG(); renderGame(); }
+function coinStep(){ lg.acts.coin = Math.random() < 0.5 ? 'pile' : 'face'; saveLG(); renderGame(); }
+
+/* Morts et réactions en chaîne : l'amoureux meurt de chagrin, la charrette emporte son voisin de droite,
+   un chasseur mort tire une dernière fois (son tour est ajouté juste après le tour en cours). */
+let shots = [];
+function neighbor(p, dir){                        // voisin encore en vie ; dir -1 = à sa droite, +1 = à sa gauche
+  const n = lg.players.length, i = lg.players.indexOf(p);
+  for(let k = 1; k < n; k++){ const q = lg.players[((i + dir*k) % n + n) % n]; if(!q.dead) return q; }
+  return null;
+}
+function kill(id, cause){
+  const p = byId(id); if(!p || p.dead) return;
+  p.dead = true;
+  addLog('☠️', who(p)+' ('+roleTag(p)+') meurt : '+cause+'.');
+  const g = lg.g;
+  if(g.lovers.includes(id)) kill(g.lovers.find(x => x !== id), "chagrin d'amour");
+  if(p.role==='charrette'){ const r = neighbor(p, -1); if(r) kill(r.id, 'victime de la charrette '+deQui(p)); }
+  if(p.role==='chasseur' || p.role==='vieuxchasseur') shots.push(id);
+}
+function flushShots(){
+  if(shots.length) lg.steps.splice(lg.step+1, 0, ...shots.map(id => ({k:'tir', who:id})));
+  shots = [];
+}
+function seen(p){ return p.role==='deguise' ? '🧑‍🌾 Villageois' : roleTag(p); }   // ce que voit la Voyante
+const sameCamp = (a, b) => ROLES[a.role].t === ROLES[b.role].t;
+
+/* Clic au centre : on valide le tour en cours et on passe au suivant */
+function advance(){
+  if(!lg.started) return;
+  ensureFlow();
+  const s = curStep(); if(!s) return;
+  const min = (STEP[s.k] || {}).min || 0;
+  if(lg.sel.length && lg.sel.length < min){ toast('Désigne encore '+(min - lg.sel.length)+' joueur.'); return; }
+  record(s.k==='intro' ? 'Début de la nuit '+dayNum() : 'Tour : '+$('stTitle').textContent);
+  selected = null;
+  commit(s); flushShots();
+  lg.sel = []; lg.step++;
+  if(lg.step >= lg.steps.length) nextPhaseFlow();
+  checkWin(); saveLG(); renderGame();
+}
+function commit(s){
+  const a = lg.acts, g = lg.g, sel = lg.sel.slice(), P = sel.map(byId).filter(Boolean), names = P.map(who).join(' et ');
+  if(STEP[s.k] && sel.length || s.k==='dieu') a[s.k] = sel;      // les cibles servent à l'aube
+  switch(s.k){
+    case 'intro': addLog('🌙', "Le village s'endort."); break;
+    case 'voleur': addLog('🦹', 'Le Voleur a regardé les cartes mises de côté.'); break;
+    case 'cupidon':
+      if(P.length === 2){ g.lovers = sel; addLog('💘', 'Cupidon unit '+names+" par l'amour."); }
+      else addLog('💘', "Cupidon n'a uni personne.");
+      break;
+    case 'miaou':
+      if(P[0]){ g.miaou = P[0].id; addLog('🐱', who(P[0])+' devra dire « miaou » toute la partie.'); }
+      else addLog('🐱', "Miaou n'a choisi personne.");
+      break;
+    case 'francmacon': addLog('🤝', 'Les francs-maçons se sont reconnus.'); break;
+    case 'football': addLog('⚽', P[0] ? 'Football annule les capacités '+deQui(P[0])+' cette nuit.' : "Football n'a visé personne."); break;
+    case 'salvateur': addLog('🛡️', P[0] ? 'Le Salvateur protège '+who(P[0])+'.' : 'Le Salvateur ne protège personne.'); break;
+    case 'garde': addLog('💂', P[0] ? 'Le Garde du corps protège '+who(P[0])+'.' : 'Le Garde du corps ne protège personne.'); break;
+    case 'voyante': addLog('🔮', P[0] ? 'La Voyante regarde '+who(P[0])+' : '+seen(P[0])+'.' : "La Voyante n'a regardé personne."); break;
+    case 'detective': addLog('🔍', P.length === 2 ? 'Le Détective compare '+names+' : '+(sameCamp(P[0], P[1]) ? 'même camp' : 'camps différents')+'.' : "Le Détective n'a comparé personne."); break;
+    case 'loup': addLog('🐺', P[0] ? 'Les loups-garous attaquent '+who(P[0])+'.' : "Les loups-garous n'attaquent personne."); break;
+    case 'dieu': addLog('🐺', P[0] ? 'Dieu attaque '+who(P[0])+'.' : "Dieu épargne le village cette nuit."); break;
+    case 'titan': { const v = byId((a.loup || [])[0]); addLog('🗿', v ? 'Le Titan colossal tape '+who(v)+'.' : "Le Titan colossal n'a personne à taper."); break; }
+    case 'loupblanc': addLog('🐺', P[0] ? 'Le Loup-Garou blanc attaque '+who(P[0])+'.' : 'Le Loup-Garou blanc épargne la meute.'); break;
+    case 'sorciere': {
+      const v = byId((a.loup || [])[0]), saves = !!(a.save && v && !g.potLife);
+      a.save = saves;
+      if(saves){ g.potLife = true; addLog('🧪', 'La Sorcière utilise sa potion de vie sur '+who(v)+'.'); }
+      if(P[0]){ g.potDeath = true; addLog('🧪', 'La Sorcière empoisonne '+who(P[0])+'.'); }
+      if(!saves && !P[0]) addLog('🧪', "La Sorcière n'utilise aucune potion.");
+      break;
+    }
+    case 'tueur': addLog('🔪', P[0] ? 'Le Tueur en série vise '+who(P[0])+'.' : "Le Tueur en série n'a visé personne."); break;
+    case 'justicier':
+      if(P[0]){ g.justUsed = true; addLog('🤠', 'Le Justicier tire sur '+who(P[0])+'.'); }
+      else addLog('🤠', 'Le Justicier garde sa balle.');
+      break;
+    case 'flute':
+      if(P.length){ P.forEach(p => { if(!g.charmed.includes(p.id)) g.charmed.push(p.id); }); addLog('🪈', 'Le Joueur de flûte charme '+names+'.'); }
+      else addLog('🪈', "Le Joueur de flûte n'a charmé personne.");
+      break;
+    case 'illusionniste': addLog('🎩', P.length === 2 ? who(P[0])+' devra voter pour '+who(P[1])+' (Illusionniste).' : "L'Illusionniste n'a manipulé personne."); break;
+    case 'avocat': addLog('💼', P[0] ? "L'Avocat défendra "+who(P[0])+' au vote de demain.' : "L'Avocat ne défend personne demain."); break;
+    case 'medium': addLog('👻', 'Le Médium a interrogé les morts.'); break;
+    case 'vieuxchasseur': addLog('🪙', a.coin ? 'Pile ou face du Vieux chasseur : '+(a.coin==='pile' ? "pile, il meurt à l'aube." : 'face, il survit.') : "Le Vieux chasseur n'a pas lancé la pièce."); break;
+    case 'prouveur': addLog('💬', a.phrase ? 'Phrase du Prouveur pour demain : « '+a.phrase.trim()+' ».' : 'Le Prouveur a reçu sa phrase pour demain.'); break;
+    case 'aube': addLog('🗣️', 'Le village débat.'); break;
+    case 'vote': vote(P[0]); break;
+    case 'tir': {
+      const h = byId(s.who);
+      if(P[0]) kill(P[0].id, 'tir '+deQui(h)+' (dernière balle)');
+      else addLog('🏹', who(h)+' ne tire sur personne.');
+      break;
+    }
+  }
+}
+/* Fin de la nuit : qui meurt vraiment, une fois les protections prises en compte */
+function nightOutcome(){
+  const a = lg.acts || {}, g = lg.g, first = k => (a[k] || [])[0];
+  const blk = byId(first('football')), blocked = k => !!blk && blk.role === k && k !== 'loup';
+  const deaths = [];
+  let v = first(lg.event ? 'dieu' : 'loup'), cause = 'victime des loups';
+  if(lg.event) cause = 'victime de Dieu';
+  if(v != null && byId(v)){
+    const vp = byId(v), gp = lg.players.find(p => !p.dead && p.role==='garde');
+    if(first('salvateur') === v && !blocked('salvateur')){ addLog('🛡️', 'Le Salvateur protège '+who(vp)+' : les loups repartent bredouilles.'); v = null; }
+    else if(gp && first('garde') === v && !blocked('garde')){ addLog('💂', who(gp)+' se sacrifie pour protéger '+who(vp)+'.'); v = gp.id; cause = 'victime des loups à la place '+deQui(vp); }
+    if(v != null && a.save && !blocked('sorciere')){ addLog('🧪', 'La potion de vie sauve '+who(byId(v))+'.'); v = null; }
+    if(v != null && byId(v).role==='ancien' && !g.ancien.includes(v)){ g.ancien.push(v); addLog('👴', who(byId(v))+", l'Ancien, résiste à l'attaque des loups."); v = null; }
+    if(v != null) deaths.push([v, cause]);
+  }
+  if(first('sorciere') != null && !blocked('sorciere')) deaths.push([first('sorciere'), 'poison de la Sorcière']);
+  if(first('loupblanc') != null && !blocked('loupblanc')) deaths.push([first('loupblanc'), 'victime du Loup-Garou blanc']);
+  if(first('tueur') != null && !blocked('tueur')) deaths.push([first('tueur'), 'victime du Tueur en série']);
+  if(first('justicier') != null && !blocked('justicier')) deaths.push([first('justicier'), 'tir du Justicier']);
+  if(a.coin === 'pile'){ const vc = lg.players.find(p => !p.dead && p.role==='vieuxchasseur'); if(vc) deaths.push([vc.id, "glissade : « j'ai glissé, chef ! »"]); }
+  // ce qui compte pour la journée qui vient
+  if(first('salvateur') != null) g.lastSalv = first('salvateur');
+  g.client = !blocked('avocat') && first('avocat') != null ? first('avocat') : null;
+  if(g.client != null) g.lastClient = g.client;
+  g.illu = (a.illusionniste || []).length === 2 && !blocked('illusionniste') ? a.illusionniste.slice() : null;
+  g.phrase = (a.phrase || '').trim();
+  return deaths;
+}
+function nextPhaseFlow(){
+  if(isNight()){                                  // lever du jour : les morts de la nuit sont annoncées
+    const deaths = nightOutcome();
+    lg.phase++; lg.step = 0; lg.steps = [{k:'aube'}, {k:'vote'}];
+    addLog('☀️', 'Le village se réveille.');
+    const before = lg.players.filter(p => !p.dead).map(p => p.id);
+    deaths.forEach(([id, c]) => kill(id, c));
+    lg.dawn = before.filter(id => byId(id) && byId(id).dead);
+    if(!lg.dawn.length) addLog('🌅', 'Aucune victime cette nuit.');
+    flushShots();
+  } else {                                        // tombée de la nuit
+    lg.phase++; lg.step = 0; lg.acts = {}; lg.dawn = [];
+    Object.assign(lg.g, {client:null, illu:null, phrase:''});
+    lg.steps = nightSteps();
+  }
+}
+function vote(p){
+  const g = lg.g;
+  if(!p){ addLog('🗳️', "Le village n'élimine personne aujourd'hui."); return; }
+  addLog('🗳️', 'Le village vote contre '+who(p)+'.');
+  if(g.client === p.id){ addLog('💼', "L'Avocat sauve "+who(p)+" : pas d'élimination aujourd'hui."); return; }
+  if(p.role==='idiot' && !g.noVote.includes(p.id)){ g.noVote.push(p.id); addLog('🤪', who(p)+" révèle sa carte : Idiot du village. Reste en jeu, mais ne vote plus."); return; }
+  if(p.role==='bombe'){
+    addLog('💣', who(p)+' était la Bombe nucléaire : ses deux voisins explosent !');
+    [...new Set([neighbor(p, -1), neighbor(p, 1)])].filter(q => q && q !== p).forEach(q => kill(q.id, 'explosion de la Bombe nucléaire'));
+    p.role = 'villageois'; addLog('🧑‍🌾', who(p)+' survit et devient simple Villageois.');
+    return;
+  }
+  kill(p.id, 'vote du village');
+  if(p.role==='bouffon') g.winner = '🃏 '+who(p)+' (Bouffon) a gagné !';
+  if(p.role==='ancien') addLog('👴', "Le village a éliminé l'Ancien : les villageois perdent leurs pouvoirs.");
+}
+function winnerText(){
+  const g = lg.g || newG(), alive = lg.players.filter(p => !p.dead);
+  if(!lg.players.length) return '';
+  if(g.winner) return g.winner;
+  if(lg.event) return alive.length ? '' : '🐺 Dieu a gagné !';
+  if(!alive.length) return '💀 Plus personne en vie.';
+  const team = p => (ROLES[p.role] || ROLES.villageois).t;
+  if(alive.length === 2 && g.lovers.length === 2 && alive.every(p => g.lovers.includes(p.id))) return '💘 Les amoureux ont gagné !';
+  const fl = alive.find(p => p.role==='flute');
+  if(fl && alive.length > 1 && alive.every(p => p === fl || g.charmed.includes(p.id))) return '🪈 Le Joueur de flûte a gagné !';
+  if(alive.length === 1 && team(alive[0])==='solo') return roleTag(alive[0])+' — '+who(alive[0])+' a gagné !';
+  const w = alive.filter(p => team(p)==='loup').length;
+  const so = alive.filter(p => team(p)==='solo' && !ROLES[p.role].passive).length, v = alive.length - w - so;
+  if(w===0 && so===0) return '🎉 Le village a gagné !';
+  if(so===0 && w>=v) return '🐺 Les loups ont gagné !';
+  return '';
+}
+function checkWin(){ const w = winnerText(); if(w && lg.g.won !== w){ lg.g.won = w; addLog('🏆', w); } }
+
+/* Affichage du tour en cours : au centre du cercle, ou sous le cercle quand il est trop petit */
+function renderStep(){
+  const s = curStep() || {k:'intro'}, g = lg.g, a = lg.acts || {}, hide = lg.hide, night = isNight();
+  const P = lg.sel.map(byId).filter(Boolean), n = stepN(s);
+  const roleSteps = night ? lg.steps.length - 1 : 0;
+  $('phase').textContent = (night ? '🌙 Nuit ' : '☀️ Jour ')+dayNum()+(night && s.k !== 'intro' && roleSteps ? ' · '+lg.step+'/'+roleSteps : '');
+  const T = {intro:"🌙 Le village s'endort", dieu:'🐺 Dieu (toi)', aube:'☀️ Le village se réveille', vote:'🗳️ Vote du village'};
+  $('stTitle').textContent = s.k==='tir' ? '🏹 Dernier tir '+deQui(byId(s.who)) : T[s.k] || (ROLES[s.k].e+' '+(STEP_NAME[s.k] || ROLES[s.k].n));
+  const b = $('stBody'); b.innerHTML = '';
+  const line = (cls, txt) => b.appendChild(el('p', cls, txt));
+  const box = () => b.appendChild(el('div', 'st-x'));
+  const reminders = () => {                       // ce que le maître du jeu doit garder en tête pendant la journée
+    if(hide) return;
+    const pr = lg.players.find(p => !p.dead && p.role==='prouveur');
+    if(g.phrase && pr) line('st-rem', '💬 '+who(pr)+' doit dire : « '+g.phrase+' »');
+    if(g.illu){ const [x, y] = g.illu.map(byId); if(x && y && !x.dead) line('st-rem', '🎩 '+who(x)+' doit voter pour '+who(y)+'.'); }
+    const cl = byId(g.client); if(cl && !cl.dead) line('st-rem', "💼 "+who(cl)+" est sous la protection de l'Avocat.");
+    const nv = g.noVote.map(byId).filter(p => p && !p.dead); if(nv.length) line('st-rem', '🚫 Ne vote plus : '+nv.map(who).join(', ')+'.');
+  };
+  const actors = STEP[s.k] ? holders(s.k) : [];
+  if(actors.length && !hide) line('st-who', 'Joué par '+actors.map(who).join(', '));
+  const blk = byId((a.football || [])[0]);
+  if(blk && STEP[s.k] && s.k !== 'football' && s.k !== 'loup' && blk.role === s.k) line('st-warn', '⚽ Capacités annulées par Football : son action ne comptera pas.');
+  switch(s.k){
+    case 'intro': line('', lg.steps.length > 1 ? 'Tout le monde ferme les yeux. Clique au centre pour appeler le premier rôle.' : 'Aucun rôle ne se réveille cette nuit.'); break;
+    case 'dieu': line('', 'Qui élimines-tu cette nuit ?'); break;
+    case 'titan': { const v = byId((a.loup || [])[0]); line('', v ? 'Le Titan doit aller taper '+who(v)+'.' : "Les loups n'ont choisi personne."); break; }
+    case 'sorciere': {
+      const v = byId((a.loup || [])[0]);
+      line('', v ? 'Les loups attaquent '+who(v)+'.' : "Les loups n'ont attaqué personne.");
+      if(v && !g.potLife){ const bt = el('button', a.save ? 'ok' : '', a.save ? '💚 Potion de vie : oui ✓' : '💚 Sauver '+who(v)); bt.onclick = toggleSave; box().appendChild(bt); }
+      else if(g.potLife) line('st-who', 'Potion de vie déjà utilisée.');
+      line('', g.potDeath ? 'Potion de mort déjà utilisée.' : "Potion de mort : touche un joueur pour l'empoisonner, ou passe.");
+      break;
+    }
+    case 'vieuxchasseur':
+      line('', STEP.vieuxchasseur.q);
+      if(a.coin) line('st-info', a.coin==='pile' ? "🪙 Pile : il meurt à l'aube." : '🪙 Face : il survit.');
+      else { const bt = el('button', 'primary', '🪙 Lancer la pièce'); bt.onclick = coinStep; box().appendChild(bt); }
+      break;
+    case 'prouveur': {
+      line('', STEP.prouveur.q);
+      const inp = el('input'); inp.placeholder = 'Phrase à dire demain'; inp.value = a.phrase || '';
+      inp.oninput = () => { lg.acts.phrase = inp.value; saveLG(); };
+      box().appendChild(inp);
+      break;
+    }
+    case 'aube':
+      if(!lg.dawn.length) line('', 'Aucune victime cette nuit.');
+      else {
+        line('', 'Morts cette nuit :');
+        const x = box();
+        lg.dawn.forEach(id => { const p = byId(id); if(p) x.appendChild(el('span', 'st-dead', '☠️ '+who(p)+(hide ? '' : ' · '+roleTag(p)))); });
+      }
+      reminders();
+      line('st-who', 'Laisse le village débattre, puis clique au centre pour passer au vote.');
+      break;
+    case 'vote': line('', 'Qui le village élimine-t-il ?'); reminders(); break;
+    case 'tir': line('', who(byId(s.who))+' tire une dernière fois : sur qui ?'); break;
+    default: line('', (STEP[s.k] || {}).q || '');
+  }
+  if(n && (P.length || s.k !== 'sorciere'))      // la Sorcière a déjà sa consigne pour la potion de mort
+    line('st-sel', P.length ? '→ '+P.map(who).join(s.k==='illusionniste' ? ' votera pour ' : ' et ') : 'Touche '+(n === 2 ? 'deux joueurs' : 'un joueur')+' dans le cercle.');
+  if(s.k==='voyante' && P[0]) line('st-info', '👁 '+who(P[0])+' : '+(hide ? 'rôle caché' : seen(P[0])));
+  if(s.k==='detective' && P.length === 2) line('st-info', sameCamp(P[0], P[1]) ? '👍 Même camp' : '👎 Camps différents');
+  if(s.k==='salvateur' && P[0] && P[0].id === g.lastSalv) line('st-warn', '⚠️ Déjà protégé la nuit dernière : interdit deux nuits de suite.');
+  if(s.k==='avocat' && P[0] && P[0].id === g.lastClient) line('st-warn', '⚠️ Déjà défendu la dernière fois : interdit deux fois de suite.');
+  // bouton principal (cliquer n'importe où au centre fait la même chose)
+  const min = (STEP[s.k] || {}).min || 0, pb = $('phaseBtn');
+  let label;
+  if(s.k==='intro') label = lg.steps.length > 1 ? 'Commencer la nuit' : 'Passer au jour';
+  else if(s.k==='aube') label = 'Passer au vote';
+  else if(s.k==='vote') label = P[0] ? 'Éliminer '+who(P[0]) : "Personne n'est éliminé";
+  else if(s.k==='tir') label = P[0] ? 'Tirer sur '+who(P[0]) : 'Ne tire pas';
+  else label = n ? (P.length ? 'Valider' : 'Passer') : 'Suivant';
+  pb.textContent = label+' →';
+  pb.disabled = P.length > 0 && P.length < min;
+  circleEl.classList.toggle('picking', n > 0);
+}
+function placeDetail(){                           // le détail du tour va sous le cercle quand celui-ci est petit
+  const small = circleEl.clientWidth < 560, host = small ? $('stCard') : $('stHost');
+  if($('stDetail').parentNode !== host) host.appendChild($('stDetail'));
+  $('stCard').style.display = small ? '' : 'none';
+}
+function renderLog(){
+  const box = $('logBox'); box.innerHTML = '';
+  if(lg.hide){ box.appendChild(el('p', 'muted', "Historique masqué tant que les rôles sont cachés.")); return; }
+  if(!lg.log.length){ box.appendChild(el('p', 'muted', 'Rien pour le moment : clique au centre du cercle pour commencer la nuit.')); return; }
+  let ph = null;
+  lg.log.forEach(e => {
+    if(e.p !== ph){ ph = e.p; box.appendChild(el('div', 'lh', (ph % 2 === 0 ? '🌙 Nuit ' : '☀️ Jour ')+(Math.floor(ph/2)+1))); }
+    const row = el('div', 'le'); row.append(el('span', 'ic', e.i), el('span', null, e.t)); box.appendChild(row);
+  });
+  box.scrollTop = box.scrollHeight;
+}
+function addInGame(){
+  const v = prompt('Nom du nouveau joueur :'); if(!v || !v.trim()) return;
+  record('Ajout '+de(v.trim()));
+  const p = newPlayer(v.trim()); lg.players.push(p); addLog('➕', who(p)+' rejoint la partie.'); saveLG(); selectPlayer(p.id);
+}
+function selectPlayer(id){ selected = id; renderGame(); }
+function cur(){ return lg.players.find(p => p.id===selected); }
+function edRename(){ const p=cur(); if(!p) return; record('Nom '+deQui(p)+' modifié', 'name:'+p.id); p.name = $('edName').value; $('pmName').textContent = p.name || '—'; saveLG(); renderTokens(); }
+function edSetRole(){
+  const p=cur(); if(!p) return; record('Rôle '+deQui(p)+' modifié');
+  const old = p.role; p.role = $('edRole').value;
+  addLog('🔁', 'Rôle '+deQui(p)+' : '+ROLES[old].n+' → '+ROLES[p.role].n+'.');
+  saveLG(); renderGame();
+}
+function toggleDead(p){                           // depuis le panneau : mêmes réactions en chaîne qu'en cours de partie
+  record((p.dead ? 'Résurrection ' : 'Mort ')+deQui(p));
+  if(p.dead){ p.dead = false; addLog('💚', who(p)+' revient en jeu.'); }
+  else { kill(p.id, 'décision du maître du jeu'); flushShots(); }
+  checkWin(); saveLG(); renderGame();
+}
+function edToggleDead(){ const p=cur(); if(!p) return; selected = null; toggleDead(p); }   // action faite : le panneau se referme
+function edMove(d){
+  const i = lg.players.findIndex(p => p.id===selected); if(i<0) return;
+  const n = lg.players.length, j = (i+d+n)%n;
+  if(n < 2) return;
+  record('Déplacement '+deQui(lg.players[i]));
+  [lg.players[i], lg.players[j]] = [lg.players[j], lg.players[i]];   // échange avec le voisin : un cercle n'a pas de bout
+  saveLG(); renderGame();
+}
+function edRemove(){
+  const p=cur(); if(!p || !confirm('Retirer '+p.name+' du jeu ?')) return;
+  record('Retrait '+deQui(p));
+  lg.players = lg.players.filter(x => x.id!==p.id); lg.sel = lg.sel.filter(id => id !== p.id); selected=null;
+  addLog('🚪', who(p)+' quitte la partie.'); saveLG(); renderGame();
+}
+
+function renderGame(){
+  ensureFlow();
+  $('hideBtn').textContent = lg.hide ? '👁 Afficher les rôles' : '🙈 Cacher les rôles';
+  $('circle').classList.toggle('hide-roles', lg.hide);
+  renderStep(); placeDetail(); renderLog();
+  const alive = lg.players.filter(p => !p.dead);
+  const w = alive.filter(p => ROLES[p.role].t==='loup').length;
+  const so = alive.filter(p => ROLES[p.role].t==='solo' && !ROLES[p.role].passive).length;
+  const v = alive.length - w - so;
+  $('stats').innerHTML = '';
+  $('stats').append(
+    el('div',null,'En vie : '+alive.length+' / '+lg.players.length),
+    el('div',null, lg.hide ? '🐺 ? · 🧑‍🌾 ?' : '🐺 '+w+' · 🧑‍🌾 '+v+(so?' · 🟣 '+so:''))
+  );
+  $('winner').textContent = lg.hide ? '' : winnerText();
+  $('eventCard').style.display = lg.event && !lg.hide ? '' : 'none';
+  if(lg.event && !lg.hide){      // événement : le loup, c'est le maître du jeu (rien ne s'affiche quand les rôles sont cachés)
+    $('stats').lastChild.textContent = '🐺 Dieu · 🧑‍🌾 '+v;
+    if(!alive.length) $('winner').textContent = '🐺 Dieu a gagné !';
+  }
+
+  // ordre de la nuit : pendant la nuit, le rôle appelé est en surbrillance et ceux déjà passés sont grisés
+  const no = $('nightOrder'); no.innerHTML='';
+  const night = isNight(), mark = k => {
+    const i = night ? lg.steps.findIndex(x => x.k===k) : -1;
+    return i < 0 ? '' : i < lg.step ? ' done' : i === lg.step ? ' cur' : '';
+  };
+  NIGHT.forEach(([k,label,also]) => {
+    const inGame = lg.players.filter(p => p.role===k || (also && also.includes(p.role)));
+    if(!inGame.length) return;
+    const li = el('li', (inGame.every(p => p.dead) ? 'off' : '')+mark(k), ROLES[k].e+' '+label);
+    no.appendChild(li);
+  });
+  if(lg.event && !lg.hide) no.prepend(el('li', mark('dieu'), '🐺 Dieu choisit une victime'));
+  if(!no.children.length) no.appendChild(el('li','muted','Aucun rôle de nuit.'));
+
+  const p = cur(), ed = $('editor');
+  const opening = ed.style.display === 'none';     // panneau fermé jusque-là : il apparaîtra directement à sa place
+  ed.style.display = p ? '' : 'none';
+  if(p){
+    if(document.activeElement !== $('edName')) $('edName').value = p.name;
+    const sel = $('edRole'); sel.innerHTML='';
+    CATS.forEach(([id, title, keys]) => {
+      const g = el('optgroup'); g.label = title;
+      keys.forEach(k => { const o = el('option',null,ROLES[k].e+' '+ROLES[k].n); o.value=k; g.appendChild(o); });
+      sel.appendChild(g);
+    });
+    sel.value = p.role;
+    const kb = $('edKill');
+    kb.textContent = p.dead ? '💚 Ranimer' : '☠️ Tuer';
+    kb.className = p.dead ? 'ok' : 'danger';
+    // en-tête du panneau ; quand les rôles sont cachés, il ne révèle rien non plus
+    const r = ROLES[p.role] || ROLES.villageois;
+    $('pmEmo').textContent = p.dead ? '💀' : lg.hide ? '👤' : r.e;
+    $('pmName').textContent = p.name || '—';
+    $('pmRole').textContent = lg.hide ? '' : r.n;
+    $('edRoleBox').style.display = lg.hide ? 'none' : '';
+  }
+  renderTokens();
+  placeEditor(opening);
+}
+
+/* Place le panneau d'actions contre le jeton du joueur choisi, du côté du centre du cercle
+   (là où il y a de la place), sans sortir de la fenêtre. Sur téléphone, le CSS le fixe en bas. */
+function placeEditor(jump){                          // jump : sans glissement (ouverture, redimensionnement)
+  const p = cur(); if(!p) return;
+  const ed = $('editor'), n = lg.players.length, rc = circleEl.getBoundingClientRect(), pw = ed.offsetWidth, ph = ed.offsetHeight;
+  const boxes = lg.players.map((q,i) => {              // place de chaque jeton dans le cercle (centre et demi-tailles)
+    const pos = tokenPos(i,n), t = tokens.get(q.id);
+    return {x: rc.width*pos.x/100, y: rc.height*pos.y/100, hw: t.offsetWidth/2, hh: t.offsetHeight/2};
+  });
+  const me = boxes[lg.players.indexOf(p)];
+  let ux = rc.width/2-me.x, uy = rc.height/2-me.y; const len = Math.hypot(ux,uy) || 1; ux /= len; uy /= len;
+  const at = d => ({x: me.x+ux*d-pw/2, y: me.y+uy*d-ph/2});
+  const hits = o => boxes.some(b => o.x < b.x+b.hw && o.x+pw > b.x-b.hw && o.y < b.y+b.hh && o.y+ph > b.y-b.hh);
+  // juste assez loin pour ne pas recouvrir son jeton, puis on recule vers le centre tant qu'on mord sur un voisin
+  let d = (me.hw+pw/2)*Math.abs(ux) + (me.hh+ph/2)*Math.abs(uy) + 12;
+  while(d < len && hits(at(d))) d += 10;
+  const o = at(d);
+  const x = Math.max(8-rc.left, Math.min(o.x, innerWidth-8-pw-rc.left));
+  const y = Math.max(8-rc.top, Math.min(o.y, innerHeight-8-ph-rc.top));
+  if(jump) ed.style.transition = 'none';
+  ed.style.left = x+'px'; ed.style.top = y+'px';
+  if(jump){ void ed.offsetWidth; ed.style.transition = ''; }
+}
+
+function tokenPos(i, n){
+  const a = -Math.PI/2 + i*2*Math.PI/n;
+  return {x: 50 + 41*Math.cos(a), y: 50 + 41*Math.sin(a)};
+}
+/* Les jetons sont conservés d'un rendu à l'autre (un par joueur) : quand l'ordre change,
+   chacun glisse vers sa nouvelle place au lieu de réapparaître d'un coup. */
+const circleEl = $('circle');
+const tokens = new Map();   // id du joueur -> son jeton dans le cercle
+let drag = null;            // geste en cours : {id, el, pid, sx, sy, ox, oy, active, order}
+function makeToken(id){
+  const t = el('div','token'); t.dataset.id = id;
+  const h = el('button','help','?'); h.type = 'button'; h.title = 'Détail du rôle'; h.setAttribute('aria-label','Détail du rôle');
+  t.append(el('div','emo'), el('div','nm'), el('div','rl'), h, el('div','mk'), el('div','tg'));
+  return t;
+}
+function placeTokens(ids, skip){
+  ids.forEach((id,i) => {
+    if(id === skip) return;
+    const pos = tokenPos(i, ids.length), t = tokens.get(id);
+    t.style.left = pos.x+'%'; t.style.top = pos.y+'%';
+  });
+}
+function renderTokens(){
+  if(drag && drag.active) cancelDrag();
+  const n = lg.players.length, W = circleEl.clientWidth || 600;
+  const sz = Math.max(48, Math.min(120, W*0.17, (2*Math.PI*W*0.41/Math.max(n,1))*0.9));
+  circleEl.style.setProperty('--sz', sz+'px');
+  const gone = new Set(tokens.keys()), g = lg.g || newG(), sel = lg.sel || [], two = stepN(curStep()) === 2;
+  lg.players.forEach(p => {
+    const r = ROLES[p.role] || ROLES.villageois;
+    let t = tokens.get(p.id); const fresh = !t;
+    if(fresh){ t = makeToken(p.id); tokens.set(p.id, t); circleEl.appendChild(t); }
+    gone.delete(p.id);
+    const tg = sel.indexOf(p.id);
+    t.className = 'token '+r.t+(p.dead?' dead':'')+(p.id===selected?' selected':'')+(tg >= 0 ? ' tgt' : '')+(fresh?' enter':'');
+    t.children[0].textContent = p.dead ? '💀' : r.e;
+    t.children[1].textContent = p.name || '—';
+    t.children[2].textContent = r.n;
+    const mk = [];
+    if(g.lovers.includes(p.id)) mk.push('💘');
+    if(g.charmed.includes(p.id)) mk.push('🪈');
+    if(g.miaou === p.id) mk.push('🐱');
+    if(g.noVote.includes(p.id)) mk.push('🚫');
+    if(g.client === p.id && lg.phase % 2) mk.push('💼');
+    t.querySelector('.mk').textContent = mk.join('');
+    t.querySelector('.tg').textContent = tg < 0 ? '' : two ? tg+1 : '🎯';
+  });
+  gone.forEach(id => { tokens.get(id).remove(); tokens.delete(id); });
+  placeTokens(lg.players.map(p => p.id));
+}
+
+/* Appui sur un joueur, ou déplacement façon iPhone : le jeton tenu suit le doigt
+   et les autres se décalent tout de suite pour libérer la place visée. */
+circleEl.addEventListener('pointerdown', e => {
+  const t = e.target.closest('.token');
+  if(!t || drag || e.button !== 0 || e.target.closest('.help')) return;
+  const b = t.getBoundingClientRect();
+  drag = {id:+t.dataset.id, el:t, pid:e.pointerId, sx:e.clientX, sy:e.clientY,
+          ox:e.clientX-(b.left+b.width/2), oy:e.clientY-(b.top+b.height/2), active:false, order:null, long:false};
+  // appui long sans bouger : ouvre le panneau du joueur, même pendant un tour où l'on désigne des joueurs
+  const d = drag;
+  d.timer = setTimeout(() => { if(drag === d && !d.active){ d.long = true; selectPlayer(d.id); } }, 550);
+  try{ t.setPointerCapture(e.pointerId); }catch(err){}   // sans capture, le geste marche encore tant qu'on reste sur le cercle
+});
+circleEl.addEventListener('contextmenu', e => {   // clic droit sur un joueur : son panneau
+  const t = e.target.closest('.token'); if(!t) return;
+  e.preventDefault();
+  if(drag){ clearTimeout(drag.timer); drag.long = true; }
+  selectPlayer(+t.dataset.id);
+});
+circleEl.addEventListener('pointermove', e => {
+  const d = drag; if(!d || e.pointerId !== d.pid) return;
+  if(!d.active){
+    if(Math.hypot(e.clientX-d.sx, e.clientY-d.sy) <= 8) return;
+    clearTimeout(d.timer);
+    if(selected != null) selectPlayer(null);           // le panneau d'actions se referme pendant un déplacement
+    d.active = true; d.order = lg.players.map(p => p.id);
+    d.el.classList.add('dragging'); circleEl.classList.add('reordering');
+  }
+  const rc = circleEl.getBoundingClientRect();
+  const x = e.clientX-d.ox, y = e.clientY-d.oy;      // centre du jeton tenu
+  d.el.style.left = ((x-rc.left)/rc.width*100)+'%';
+  d.el.style.top = ((y-rc.top)/rc.height*100)+'%';
+  const from = d.order.indexOf(d.id), to = slotAt(x, y, rc, d.order.length, from);
+  if(to !== from){ moveCircular(d.order, from, to); placeTokens(d.order, d.id); }
+});
+function endDrag(e){
+  const d = drag; if(!d || e.pointerId !== d.pid) return;
+  const ok = e.type === 'pointerup'; drag = null; clearTimeout(d.timer);
+  if(!d.active){                                     // simple appui, sans déplacement
+    const p = byId(d.id);
+    if(ok && p && !d.long) tapPlayer(p);             // désigne le joueur pendant un tour, sinon ouvre son panneau
+    return;
+  }
+  d.el.classList.remove('dragging'); circleEl.classList.remove('reordering');
+  d.el.style.zIndex = 5; setTimeout(() => { d.el.style.zIndex = ''; }, 350);   // reste au-dessus le temps de se poser
+  if(ok && d.order.some((id,i) => id !== lg.players[i].id)){
+    record('Déplacement '+deQui(byId(d.id)));
+    lg.players = d.order.map(id => byId(id)); saveLG();
+  }
+  renderGame();                                      // chacun rejoint sa place en glissant
+}
+circleEl.addEventListener('pointerup', endDrag);
+circleEl.addEventListener('pointercancel', endDrag);
+circleEl.addEventListener('lostpointercapture', endDrag);
+function cancelDrag(){
+  const d = drag; if(!d) return;
+  drag = null; clearTimeout(d.timer);
+  try{ d.el.releasePointerCapture(d.pid); }catch(err){}
+  d.el.classList.remove('dragging'); circleEl.classList.remove('reordering');
+}
+/* Place visée par le centre du jeton tenu. On ne change de place qu'une fois nettement
+   engagé dans la suivante (0,6 place), pour éviter les va-et-vient à la frontière. */
+function slotAt(x, y, rc, n, cur){
+  const dx = x-(rc.left+rc.width/2), dy = y-(rc.top+rc.height/2);
+  if(Math.hypot(dx,dy) < rc.width*0.12) return cur;   // au milieu du cercle, la direction ne veut rien dire
+  const f = (Math.atan2(dy,dx)+Math.PI/2) / (2*Math.PI/n);
+  let d = (f-cur) % n; if(d > n/2) d -= n; else if(d < -n/2) d += n;
+  return Math.abs(d) < 0.6 ? cur : ((Math.round(f)%n)+n)%n;
+}
+/* Amène l'élément de `from` à `to` par le plus court chemin autour du cercle :
+   chaque voisin croisé recule d'une place, les autres ne bougent pas. */
+function moveCircular(a, from, to){
+  const n = a.length, cw = ((to-from)%n+n)%n, dir = cw <= n-cw ? 1 : -1;
+  for(let k = Math.min(cw, n-cw), i = from; k > 0; k--){
+    const j = (i+dir+n)%n; [a[i],a[j]] = [a[j],a[i]]; i = j;
+  }
+}
+
+/* ----- Fiche de rôle (pastille « ? » d'un joueur, ou nom d'un rôle dans la préparation) ----- */
+circleEl.addEventListener('click', e => {
+  const h = e.target.closest('.help'); if(!h) return;
+  const p = byId(+h.parentNode.dataset.id); if(p) showRole(p);
+});
+/* Pile ou face, pour les rôles qui se jouent sur un tirage (Vieux chasseur) */
+let coinInfo = null;
+function flipCoin(){
+  const c = coinInfo, out = $('rCoin'); if(!c) return;
+  out.textContent = Math.random() < 0.5 ? 'Pile : '+c.pile+'.' : 'Face : '+c.face+'.';
+  out.classList.remove('flip'); void out.offsetWidth; out.classList.add('flip');   // rejoue l'animation : on voit qu'un nouveau tirage a eu lieu
+}
+function showRole(p){ openRoleSheet(p.role, p); }
+/* Fiche d'un rôle, depuis un joueur (p) ou depuis la liste des rôles de la préparation (sans joueur) */
+function openRoleSheet(key, p){
+  const r = ROLES[key] || ROLES.villageois, info = ROLE_INFO[key] || ROLE_INFO.villageois, d = $('roleDlg');
+  d.className = r.t;
+  $('rEmo').textContent = r.e; $('rName').textContent = r.n;
+  $('rCamp').textContent = CAMPS[r.t]+(p ? ' · rôle '+deQui(p) : '');
+  $('rWhen').textContent = info.w; $('rDesc').textContent = info.d;
+  $('rTipBox').style.display = info.c ? '' : 'none'; $('rTip').textContent = info.c || '';
+  coinInfo = info.coin || null;
+  $('rCoinBox').style.display = coinInfo ? '' : 'none'; $('rCoin').textContent = '';
+  if(!d.open) d.showModal();
+}
+$('roleDlg').addEventListener('click', e => { if(e.target === e.currentTarget) e.currentTarget.close(); });   // clic à côté = fermer
+
+/* ----- Message bref + raccourcis clavier ----- */
+let toastTimer;
+function toast(msg){
+  const t = $('toast'); t.textContent = msg; t.classList.add('on');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('on'), 2400);
+}
+/* Clic ailleurs ou touche Échap : le panneau d'actions se referme */
+document.addEventListener('pointerdown', e => {
+  if(selected != null && e.target.closest && !e.target.closest('#editor, .token, dialog')) selectPlayer(null);
+});
+document.addEventListener('keydown', e => {
+  if(e.key === 'Escape' && selected != null && !$('roleDlg').open){ selectPlayer(null); return; }
+  if(!(e.ctrlKey || e.metaKey) || e.altKey || !$('lg').classList.contains('active') || $('roleDlg').open) return;
+  const a = document.activeElement;
+  if(a && /^(INPUT|TEXTAREA)$/.test(a.tagName)) return;   // dans un champ, Ctrl+Z annule la frappe
+  const k = e.key.toLowerCase();
+  if(k === 'z' && !e.shiftKey){ e.preventDefault(); undo(); }
+  else if(k === 'y' || (k === 'z' && e.shiftKey)){ e.preventDefault(); redo(); }
+});
+$('edName').addEventListener('blur', () => { histKey = null; });
+window.addEventListener('resize', () => { if(lg.started && $('lg').classList.contains('active')){ renderTokens(); placeDetail(); placeEditor(true); } });
+/* Clic au centre du cercle : tour suivant (les boutons du tour, comme la potion ou la pièce, ne font pas avancer) */
+$('center').addEventListener('click', e => {
+  const ctl = e.target.closest('button, input, select, textarea, a');
+  if(ctl && ctl !== $('phaseBtn')) return;
+  advance();
+});
+
+/* =====================================================
+   ACTION OU VÉRITÉ
+   ===================================================== */
+/* Catégories, comme sur les sites de questions, et questions de départ écrites pour ce jeu
+   (a = actions, v = vérités). « Mes questions » reçoit en priorité celles que tu ajoutes. */
+const AOV_CATS = [
+  ['soft',  '😇', 'Soft'],
+  ['fun',   '😂', 'Fun'],
+  ['gene',  '😳', 'Gênant'],
+  ['amis',  '🤝', 'Entre amis'],
+  ['spicy', '🌶️', 'Spicy'],
+  ['perso', '⭐', 'Mes questions']
+];
+const AOV_BASE = {
+  soft: {
+    a: [
+      "Fais 10 pompes (ou 10 squats).",
+      "Tiens en équilibre sur un pied pendant 30 secondes.",
+      "Récite l'alphabet à l'envers le plus loin possible.",
+      "Fais la statue pendant une minute, quoi qu'il arrive.",
+      "Garde une cuillère sur le nez pendant 10 secondes.",
+      "Bois un verre d'eau sans utiliser tes mains.",
+      "Fais 15 sauts sur place en comptant à voix haute.",
+      "Fais le tour de la table à cloche-pied.",
+      "Garde les yeux fermés jusqu'à ton prochain tour.",
+      "Cite cinq fruits en moins de dix secondes.",
+      "Touche tes orteils sans plier les genoux pendant 15 secondes."
+    ],
+    v: [
+      "Quelle est ta plus grande peur ?",
+      "De quoi as-tu rêvé récemment ?",
+      "Quel est ton plus beau souvenir ?",
+      "Qu'est-ce qui t'énerve le plus chez les autres ?",
+      "Si tu gagnais un million demain, que ferais-tu en premier ?",
+      "Quel métier rêvais-tu de faire quand tu étais petit ?",
+      "Quel super-pouvoir voudrais-tu avoir, et pourquoi ?",
+      "Quel est ton plat préféré ?",
+      "Quelle est ta saison préférée, et pourquoi ?",
+      "Quel animal aimerais-tu être pendant une journée ?",
+      "Quel est ton film préféré de tous les temps ?"
+    ]
+  },
+  fun: {
+    a: [
+      "Parle avec un accent de ton choix pendant deux tours.",
+      "Fais ton plus beau cri de loup-garou.",
+      "Parle sans montrer tes dents jusqu'à ton prochain tour.",
+      "Fais le tour de la pièce en marchant comme un crabe.",
+      "Parle comme un robot jusqu'à ton prochain tour.",
+      "Essaie de te lécher le coude.",
+      "Dis une phrase en remplaçant toutes les voyelles par « i ».",
+      "Appelle tout le monde « chef » jusqu'à ton prochain tour.",
+      "Raconte ta journée comme un commentateur de match de foot.",
+      "Goûte un verre d'eau comme un grand chef qui juge le meilleur plat du monde.",
+      "Parle uniquement en chuchotant jusqu'à ton prochain tour."
+    ],
+    v: [
+      "Quelle est la chose la plus bizarre que tu aies mangée ?",
+      "Quelle est la plus grosse bêtise que tu aies faite sans te faire attraper ?",
+      "As-tu déjà triché à un jeu ? Lequel ?",
+      "Quel est le pire cadeau que tu aies reçu ?",
+      "As-tu déjà fait semblant d'être malade pour éviter quelque chose ?",
+      "Quelle est la dernière fois que tu as pleuré de rire ?",
+      "Quelle est la chose la plus bizarre que tu fais quand personne ne te regarde ?",
+      "Si tu étais invisible pendant une journée, que ferais-tu ?",
+      "Quelle est la pire coupe de cheveux que tu aies eue ?",
+      "Quelle est l'excuse la plus nulle que tu aies inventée ?",
+      "Si tu devais manger un seul plat toute ta vie, lequel choisirais-tu ?"
+    ]
+  },
+  gene: {
+    a: [
+      "Danse pendant 20 secondes sans musique.",
+      "Laisse le groupe choisir ta coiffure jusqu'à la fin de la partie.",
+      "Fais un défilé de mode à travers la pièce.",
+      "Montre ton pas de danse le plus ridicule.",
+      "Fais une déclaration d'amour très dramatique… à une chaise.",
+      "Chante une chanson de dessin animé avec beaucoup d'émotion.",
+      "Fais ta pire grimace et garde-la pendant 20 secondes.",
+      "Imite ton propre réveil du matin, en version exagérée.",
+      "Fais semblant de pleurer pendant 15 secondes, de façon très convaincante.",
+      "Laisse ton voisin de droite écrire un mot de son choix sur ta main, au feutre lavable.",
+      "Parle de toi à la troisième personne jusqu'à ton prochain tour."
+    ],
+    v: [
+      "Quel est le moment le plus gênant de ta vie ?",
+      "Quel est le dernier mensonge que tu as dit ?",
+      "Quel surnom détestes-tu qu'on te donne ?",
+      "Quelle est ta pire habitude ?",
+      "Quel film ou dessin animé regardes-tu en secret ?",
+      "Quelle chanson connais-tu par cœur sans l'assumer ?",
+      "Quelle est la dernière chose que tu as cherchée sur Internet ?",
+      "Quelle est ta pire note à l'école et dans quelle matière ?",
+      "Quelle manie as-tu que personne ne connaît ?",
+      "As-tu déjà envoyé un message à la mauvaise personne ? Raconte.",
+      "Quelle est la chose la plus gênante que tes parents aient faite devant tes amis ?"
+    ]
+  },
+  amis: {
+    a: [
+      "Imite quelqu'un dans la pièce, les autres doivent deviner qui.",
+      "Fais un compliment à chaque personne présente.",
+      "Invente une chorégraphie et apprends-la à ton voisin de gauche.",
+      "Dessine un portrait de ton voisin de droite en 30 secondes.",
+      "Invente un rap de quatre lignes sur la personne en face de toi.",
+      "Fais un check ou un câlin à la personne à ta gauche.",
+      "Donne un surnom à chaque joueur : chacun le garde jusqu'à la fin de la partie.",
+      "Imite le rire de quelqu'un ici : les autres doivent deviner qui.",
+      "Échange ta place avec le joueur de ton choix.",
+      "Raconte comment tu as rencontré la personne à ta droite, en version film d'action.",
+      "Écris un petit poème de deux lignes pour le joueur de ton choix."
+    ],
+    v: [
+      "Si tu pouvais échanger ta vie avec quelqu'un ici pour une journée, qui choisirais-tu ?",
+      "Qui est la personne la plus drôle dans cette pièce ?",
+      "Quelle est la personne ici que tu connais le moins bien ?",
+      "Qui, dans cette pièce, survivrait le plus longtemps sur une île déserte ?",
+      "Quel secret peux-tu enfin avouer ce soir ?",
+      "À qui, ici, confierais-tu un secret ?",
+      "Quel est ton meilleur souvenir avec quelqu'un de cette table ?",
+      "Quelle a été ta première impression de la personne à ta gauche ?",
+      "Qui, ici, arrive toujours en retard ?",
+      "Avec qui, ici, partirais-tu en voyage au bout du monde ?",
+      "Qui, ici, serait le plus doué pour diriger un pays ?"
+    ]
+  },
+  spicy: {                                       // piquant : crushs, drague et défis osés, sans rien de sexuel
+    a: [
+      "Fais un compliment charmeur (mais gentil) à la personne de ton choix.",
+      "Montre ta meilleure technique de drague… sur un coussin.",
+      "Fais un clin d'œil à chaque joueur, le plus charmeur possible.",
+      "Chante une chanson d'amour en regardant la personne en face de toi dans les yeux.",
+      "Soutiens le regard de la personne de ton choix pendant 30 secondes sans rire.",
+      "Danse un slow de 20 secondes avec la personne de ton choix (ou avec un balai).",
+      "Dis à quelqu'un ici ce que tu trouves de plus charmant chez cette personne.",
+      "Mime un premier rendez-vous raté : les autres devinent ce qui tourne mal.",
+      "Fais une demande en mariage théâtrale à l'objet le plus proche.",
+      "Laisse le groupe te choisir un surnom d'amoureux pour le reste de la partie.",
+      "Montre le dernier emoji que tu as envoyé et raconte à qui et pourquoi."
+    ],
+    v: [
+      "As-tu déjà eu un crush sur quelqu'un ici ?",
+      "Qui est ton crush en ce moment ? Tu peux ne donner que ses initiales.",
+      "Quel est le pire râteau que tu aies pris ?",
+      "Quelle est la chose la plus folle que tu aies faite pour plaire à quelqu'un ?",
+      "Qui, ici, a le plus de charme selon toi ?",
+      "Quel est ton plus beau souvenir amoureux ?",
+      "As-tu déjà été amoureux ou amoureuse en secret ? Raconte.",
+      "Quelle est ta technique de drague, honnêtement ?",
+      "Avec qui, ici, irais-tu à un rendez-vous si tu devais choisir ?",
+      "Quel est le message le plus gênant que tu aies envoyé à un crush ?",
+      "Quel serait ton premier rendez-vous idéal ?"
+    ]
+  }
+};
+function aovDefaults(){                         // la liste de départ, chaque question avec un identifiant
+  const list = [];
+  Object.entries(AOV_BASE).forEach(([c, tv]) =>
+    ['a','v'].forEach(t => tv[t].forEach((x, i) => list.push({id:'d-'+c+'-'+t+i, t, c, x}))));
+  return list;
+}
+let aovQ = load('aov_q', null) || aovDefaults();  // la liste en cours, avec tes ajouts et suppressions
+/* Liste enregistrée avant l'arrivée de « Spicy » : « Talents & rêves » disparaît (ses questions d'origine
+   sont retirées, celles que tu y avais ajoutées passent dans « Mes questions ») et les questions Spicy arrivent. */
+if(load('aov_qv', 1) < 2){
+  const had = !!load('aov_q', null), have = new Set(aovQ.map(q => q.x));
+  aovQ = aovQ.filter(q => !String(q.id).startsWith('d-reves-')).map(q => q.c==='reves' ? Object.assign({}, q, {c:'perso'}) : q)
+    .concat(aovDefaults().filter(q => q.c==='spicy' && !have.has(q.x)));
+  save('aov_qv', 2); if(had) save('aov_q', aovQ);
+}
+let aov = load('aov_state', null) || {players:[], turn:-1};
+aov.off = aov.off || {};                         // catégories mises de côté pour la partie
+let aovView = 'play', bags = {a:[], v:[]}, aovLastDel = null;
+const catOf = id => AOV_CATS.find(c => c[0]===id) || AOV_CATS[AOV_CATS.length-1];
+const catLabel = id => { const c = catOf(id); return c[1]+' '+c[2]; };
+function saveAov(){ save('aov_state', aov); }
+function saveQ(){ save('aov_q', aovQ); bags = {a:[], v:[]}; }
+function aovTab(v){ aovView = v; aovRender(); }
+
+/* ----- Jouer ----- */
+function aovAdd(ev){
+  ev.preventDefault();
+  const v = $('aovName').value.trim(); if(!v) return;
+  aov.players.push(v); $('aovName').value=''; if(aov.turn<0) aov.turn=0; saveAov(); aovRender();
+}
+function aovImport(){
+  const names = lg.players.map(p => p.name.trim()).filter(Boolean);
+  if(!names.length){ alert("Aucun joueur enregistré dans le Loup-Garou."); return; }
+  aov.players = names; aov.turn = 0; saveAov(); aovRender();
+}
+function aovRender(){
+  $('aovPlay').style.display = aovView==='play' ? '' : 'none';
+  $('aovQs').style.display = aovView==='q' ? '' : 'none';
+  $('aovTabPlay').classList.toggle('on', aovView==='play'); $('aovTabPlay').setAttribute('aria-selected', aovView==='play');
+  $('aovTabQ').classList.toggle('on', aovView==='q'); $('aovTabQ').setAttribute('aria-selected', aovView==='q');
+  $('aovTabQ').textContent = '📝 Questions ('+aovQ.length+')';
+  const c = $('aovChips'); c.innerHTML='';
+  aov.players.forEach((n,i) => {
+    const chip = el('span','chip'); chip.appendChild(el('span',null,n));
+    const x = el('button',null,'✕'); x.setAttribute('aria-label', 'Retirer '+n);
+    x.onclick = () => { aov.players.splice(i,1); if(aov.turn>=aov.players.length) aov.turn = aov.players.length?0:-1; saveAov(); aovRender(); };
+    chip.appendChild(x); c.appendChild(chip);
+  });
+  if(aov.players.length && aov.turn<0) aov.turn = 0;
+  $('aovWho').textContent = aov.players.length ? 'Au tour de ' + aov.players[aov.turn] : '';
+  // catégories en jeu : un appui met la catégorie de côté, un autre la reprend
+  const cc = $('aovCats'); cc.innerHTML = '';
+  AOV_CATS.forEach(([id, e, name]) => {
+    const n = aovQ.filter(q => q.c===id).length;
+    if(id==='perso' && !n) return;               // « Mes questions » n'apparaît qu'une fois remplie
+    const b = el('button', 'cchip'+(aov.off[id] ? ' off' : ''), e+' '+name);
+    b.type = 'button'; b.setAttribute('aria-pressed', aov.off[id] ? 'false' : 'true');
+    b.appendChild(el('span','n', n));
+    b.onclick = () => { aov.off[id] = !aov.off[id]; saveAov(); bags = {a:[], v:[]}; aovRender(); };
+    cc.appendChild(b);
+  });
+  if(aovView==='q') aovQRender();
+}
+function aovDraw(t){                              // t : 'a' (action) ou 'v' (vérité), sans répétition avant d'avoir tout vu
+  const pool = aovQ.filter(q => q.t===t && !aov.off[q.c]);
+  const card = $('aovCard'); card.innerHTML = '';
+  if(!pool.length){
+    card.appendChild(el('span','muted', 'Aucune '+(t==='a' ? 'action' : 'vérité')+' dans les catégories choisies. Reprends une catégorie ou ajoute des questions.'));
+    return;
+  }
+  let bag = bags[t].filter(id => pool.some(q => q.id===id));
+  if(!bag.length) bag = shuffle(pool.map(q => q.id));
+  const id = bag.pop(), q = aovQ.find(x => x.id===id); bags[t] = bag;
+  const tag = el('div','tag', (t==='a' ? 'ACTION' : 'VÉRITÉ')+' · '+catLabel(q.c));
+  tag.style.color = t==='a' ? 'var(--red)' : 'var(--blue)';
+  card.append(tag, el('div',null,q.x));
+}
+function aovNext(){
+  if(aov.players.length){ aov.turn = (aov.turn+1) % aov.players.length; saveAov(); }
+  $('aovCard').innerHTML = '<span class="muted">Choisis Action ou Vérité…</span>';
+  aovRender();
+}
+
+/* ----- Questions : ajouter, supprimer, retrouver celles d'origine ----- */
+function aovQRender(){
+  const fill = (sel, first) => {
+    const v = sel.value; sel.innerHTML = '';
+    if(first) sel.appendChild(new Option(first, ''));
+    AOV_CATS.forEach(([id]) => sel.appendChild(new Option(catLabel(id), id)));
+    sel.value = v;
+  };
+  fill($('qCat')); if(!$('qCat').value) $('qCat').value = 'perso';
+  fill($('qFCat'), 'Toutes les catégories');
+  const norm = x => x.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+  const s = norm($('qSearch').value.trim()), ft = $('qFType').value, fc = $('qFCat').value;
+  const shown = aovQ.filter(q => (!ft || q.t===ft) && (!fc || q.c===fc) && (!s || norm(q.x).includes(s)));
+  const na = aovQ.filter(q => q.t==='a').length;
+  $('qCount').textContent = aovQ.length+' questions : '+na+' actions et '+(aovQ.length-na)+' vérités'
+    +(shown.length !== aovQ.length ? ' · '+shown.length+' affichée'+(shown.length>1 ? 's' : '') : '')+'.';
+  const list = $('qList'); list.innerHTML = '';
+  AOV_CATS.forEach(([id]) => {
+    const qs = shown.filter(q => q.c===id); if(!qs.length) return;
+    const g = el('div','qgroup'), h = el('h4', null, catLabel(id)), na2 = qs.filter(q => q.t==='a').length, nv = qs.length - na2;
+    h.appendChild(el('span', null, na2+' action'+(na2>1 ? 's' : '')+' · '+nv+' vérité'+(nv>1 ? 's' : '')));
+    g.appendChild(h);
+    qs.sort((x, y) => x.t.localeCompare(y.t)).forEach(q => {      // les actions, puis les vérités
+      const row = el('div','qi');
+      row.append(el('span','qt '+q.t, q.t==='a' ? 'ACTION' : 'VÉRITÉ'), el('span','qx', q.x));
+      const del = el('button','ghost mini','✕'); del.title = 'Supprimer'; del.setAttribute('aria-label', 'Supprimer cette question');
+      del.onclick = () => aovQDel(q.id);
+      row.appendChild(del); g.appendChild(row);
+    });
+    list.appendChild(g);
+  });
+  if(!shown.length) list.appendChild(el('p','muted', aovQ.length ? 'Aucune question ne correspond.' : "Plus aucune question : ajoute-en ou remets celles d'origine."));
+  const u = $('qUndo'); u.innerHTML = ''; u.className = aovLastDel ? 'qundo' : '';
+  if(aovLastDel){
+    u.appendChild(el('span', null, 'Question supprimée : « '+aovLastDel.q.x+' »'));
+    const b = el('button','mini','↩ Annuler'); b.onclick = aovQUndo; u.appendChild(b);
+  }
+}
+function aovQAdd(ev){
+  ev.preventDefault();
+  const x = $('qText').value.trim(); if(!x) return;
+  const q = {id:'u'+Date.now().toString(36)+Math.random().toString(36).slice(2, 6), t:$('qType').value, c:$('qCat').value || 'perso', x};
+  aovQ.push(q); aovLastDel = null; saveQ();
+  $('qText').value = ''; $('qText').focus();
+  toast((q.t==='a' ? 'Action ajoutée' : 'Vérité ajoutée')+' dans '+catLabel(q.c));
+  aovRender();
+}
+function aovQDel(id){
+  const i = aovQ.findIndex(q => q.id===id); if(i < 0) return;
+  aovLastDel = {q: aovQ[i], i};
+  aovQ.splice(i, 1); saveQ(); aovRender();
+}
+function aovQUndo(){
+  const d = aovLastDel; if(!d) return;
+  aovQ.splice(Math.min(d.i, aovQ.length), 0, d.q); aovLastDel = null; saveQ(); aovRender();
+}
+function aovQReset(){                             // remet les questions de départ supprimées, sans toucher aux tiennes
+  const have = new Set(aovQ.map(q => q.x));
+  const missing = aovDefaults().filter(q => !have.has(q.x));
+  if(!missing.length){ toast("Toutes les questions d'origine sont déjà là."); return; }
+  aovQ = aovQ.concat(missing); aovLastDel = null; saveQ();
+  toast(missing.length+(missing.length>1 ? " questions d'origine remises" : " question d'origine remise"));
+  aovRender();
+}
+</script>
+</body>
+</html>
